@@ -1,4 +1,4 @@
-import {ER_SYNC_CONFIG} from './er-sync-config.js';
+import {ER_SYNC_CONFIG as BASE_ER_SYNC_CONFIG} from './er-sync-config.js';
 import {fetchERFeed,overlayER} from './er-sync.js';
 import {canonicalName} from './names.js';
 import {OPD_GROUPS,OPD_LABELS,clinicsForDate,CLINIC_DOCTORS,SMC,SMC_COLUMNS,dutyHoliday,opdHoliday} from './opd.js';
@@ -13,11 +13,19 @@ import {loadSnapshot,saveSnapshot,getPreference,setPreference} from './storage.j
 import {makeDemo} from './demo.js';
 import {DEFAULT_CONFIG} from './config.js';
 const $=id=>document.getElementById(id);
+// Isolated ESP32 snapshot mode. Ordinary browser views retain existing behavior.
+const displayParams=new URLSearchParams(location.search);
+const displayDate=displayParams.get('date')||'';
+const displaySlot=displayParams.get('slot');
+const espDisplay=displayParams.get('display')==='esp32'&&/^\d{4}-\d{2}-\d{2}$/.test(displayDate)&&['am','pm'].includes(displaySlot);
+const displayClock=()=>espDisplay?{date:displayDate,minutes:displaySlot==='pm'?990:480}:bangkokParts();
+const ER_SYNC_CONFIG=espDisplay?{...BASE_ER_SYNC_CONFIG,month:displayDate.slice(0,7)}:BASE_ER_SYNC_CONFIG;
+let displayFresh=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const parts=raw=>String(raw??'').split('/').map(canonicalName).filter(Boolean);
 const first=raw=>parts(raw)[0]||'';
 const isInternEntry=e=>/^(?:intern(?:\s|$)|1st call)/i.test(e.role||'');
-let data=makeDemo(),config=getPreference('connection',DEFAULT_CONFIG),tab='duty',viewedDate=bangkokParts().date,selectedMonth=viewedDate.slice(0,7),auto=true,filterOpen=false;
+let data=makeDemo(),config=getPreference('connection',DEFAULT_CONFIG),tab='duty',viewedDate=displayClock().date,selectedMonth=viewedDate.slice(0,7),auto=true,filterOpen=false;
 let excludedConsultRoles=getPreference('consultRolesExcluded',[]),expandedConsultDepts=new Set();
 if(!Array.isArray(excludedConsultRoles))excludedConsultRoles=[];
 let selectedDepts=getPreference('departments',DEPT_ORDER),selectedOpds=getPreference('opds-v4',[...OPD_GROUPS,'DENTAL']),monthDept=getPreference('monthDept','ER'),syncing=false;
@@ -157,7 +165,7 @@ function overnight(date,dept){
  const raw=first(staff?.names?.[0]);return {name:dept==='FORENSIC'?(raw==='อักษราภัค'?raw:'มนตรี'):raw||(dept==='NEURO'?'วชิระภูเก็ต':dept==='MAXILO'?'emer วชิระฯ':''),minor:trainee?.names?.[0]||''};
 }
 function dayAssignments(date,dept){return morning(date,dept).map(a=>card(a.name,a)).join('')||empty();}
-function dayColumns(){return $('app').classList.contains('fullscreen-mode')?fullscreenColumns(viewedDate,auto,dutyHoliday(viewedDate,data)):dailyColumns(viewedDate,auto).regular;}
+function dayColumns(){return $('app').classList.contains('fullscreen-mode')?fullscreenColumns(viewedDate,auto,dutyHoliday(viewedDate,data),displayClock()):dailyColumns(viewedDate,auto,displayClock()).regular;}
 function departmentLabel(dept){
  const labels={SURG:'Sx',NEURO:'NeuSx',MAXILO:'Max',FORENSIC:'ชันสูตร',TRANSPORT:'OPD\nนอกเวลา'};
  const icons={MED:'🩺',SURG:'🔪','OB-GYN':'🤰',PED:'🧸',ORTHO:'🦴',PSY:'💬',NEURO:'🧠',ENT:'👂',EYE:'👁️',RADIO:'🩻',URO:'🚻',ANES:'💉',MAXILO:'🦷',FORENSIC:'💀',ER:'🚑',TRANSPORT:'🏥'};
@@ -219,7 +227,7 @@ function erRow(cols){
  const nightDate=cols.find(c=>c.key==='out')?.date||viewedDate;
  const shift=(key,title,date)=>erVisibleNames(date,key).map(n=>erAssignment(n,date,key,title)).join('')||empty();
  const out=`<div class="er-split">${shift('evening','ER บ่าย',nightDate)}${shift('night','ER ดึก',nightDate)}</div>`;
- if(dutyHoliday(viewedDate,data)){const now=bangkokParts(),activeNightDate=auto&&now.date===viewedDate&&now.minutes<480?nightDate:viewedDate;return `<div class="matrix-row" data-department="ER"><button class="dept-tag" data-dept="ER">${departmentLabel('ER')}</button><div class="holiday-er">${day}${shift('evening','ER บ่าย',viewedDate)}${shift('night','ER ดึก',activeNightDate)}</div></div>`;}
+ if(dutyHoliday(viewedDate,data)){const now=displayClock(),activeNightDate=auto&&now.date===viewedDate&&now.minutes<480?nightDate:viewedDate;return `<div class="matrix-row" data-department="ER"><button class="dept-tag" data-dept="ER">${departmentLabel('ER')}</button><div class="holiday-er">${day}${shift('evening','ER บ่าย',viewedDate)}${shift('night','ER ดึก',activeNightDate)}</div></div>`;}
  return `<div class="matrix-row" data-department="ER"><button class="dept-tag" data-dept="ER">${departmentLabel('ER')}</button><div class="dept-grid">${cols.map(c=>`<div class="duty-cell${c.preview?' upcoming-in-shift':''}" data-duty-slot="${c.key}">${c.key==='in'?day:out}</div>`).join('')}</div></div>`;
 }
 function transportRow(cols){
@@ -413,7 +421,7 @@ function fitMonitorNames(){
 function applyFullscreenDutyShading(){
  const screen=$('screen');
  if(!$('app').classList.contains('fullscreen-mode')||tab!=='duty')return;
- const phase=fullscreenDutyPhase(viewedDate,auto,dutyHoliday(viewedDate,data));
+ const phase=fullscreenDutyPhase(viewedDate,auto,dutyHoliday(viewedDate,data),displayClock());
  if(!phase.mutedKey)return;
  const cols=dayColumns();
  const sameDay=cols.find(c=>c.key==='in')?.date===cols.find(c=>c.key==='out')?.date;
@@ -439,7 +447,7 @@ function applyFullscreenDutyShading(){
 // ER colour follows its own three duty shifts, not the general two-column fade.
 function applyErShiftShading(){
  if(tab!=='duty'||!auto)return;
- const now=bangkokParts();
+ const now=displayClock();
  if(viewedDate!==now.date)return;
  const active=activeErSlot(now.minutes);
  const activeDate=active==='night'&&now.minutes<480?nextDate(now.date,-1):now.date;
@@ -464,7 +472,7 @@ function updateBirthdayOverlay(){
  const overlay=$('birthday-overlay'),photo=$('birthday-image');
  if(!overlay||!photo)return;
  const {date,minutes}=bangkokParts();
- const due=auto&&tab==='duty'&&$('app').classList.contains('fullscreen-mode')&&birthdaySlideActive(date,minutes);
+ const due=!espDisplay&&auto&&tab==='duty'&&$('app').classList.contains('fullscreen-mode')&&birthdaySlideActive(date,minutes);
  if(!due){overlay.hidden=true;overlay.setAttribute('aria-hidden','true');return;}
  if(photo.dataset.loadFailed==='true')return;
  if(!photo.getAttribute('src')){
@@ -477,7 +485,7 @@ function updateBirthdayOverlay(){
  overlay.setAttribute('aria-hidden',String(!ready));
 }
 function render(){
- if(auto)viewedDate=bangkokParts().date;
+ if(auto)viewedDate=displayClock().date;
  const renderKey=[tab,viewedDate,selectedMonth,$('app').classList.contains('fullscreen-mode')].join('|');
  const keepScroll=renderKey===lastRenderKey?$('screen').scrollTop:0;
  document.querySelector('.tabbar')?.style.setProperty('--tab-index',String(['duty','opd','month'].indexOf(tab)));
@@ -501,7 +509,7 @@ function hasConnection(){return !!(config.spreadsheetId&&config.apiKey);}
 function banner(message=''){$('alert-banner').hidden=!message;$('alert-banner').textContent=message;}
 async function sync(){
  if(syncing||(!hasConnection()&&!ER_SYNC_CONFIG.feedUrl))return;
- syncOpdHolidays();syncing=true;render();
+ syncOpdHolidays();syncing=true;if(espDisplay){displayFresh=false;delete document.documentElement.dataset.esp32Ready;}render();
  try{
   const [sheetResult,erResult]=await Promise.allSettled([
    hasConnection()?fetchGoogleSheet(config.spreadsheetId,config.apiKey):Promise.reject(new Error('ยังไม่ได้เชื่อม Google Sheet')),
@@ -518,9 +526,10 @@ async function sync(){
   if(sheetResult.status==='fulfilled'||erResult.status==='fulfilled'&&erResult.value){
    await saveSnapshot(combined);data=combined;rebuild();
   }
+  if(espDisplay)displayFresh=sheetResult.status==='fulfilled'&&erResult.status==='fulfilled'&&!!erResult.value&&!data.demo&&(data.sheetEntries||[]).some(e=>e.date===displayDate);
   banner(sheetResult.status==='rejected'?'Google Sheet ยังใช้สำเนาล่าสุด: '+sheetResult.reason.message:'');
  }catch(e){banner('ซิงก์ไม่สำเร็จ: '+e.message);}
- finally{syncing=false;render();}
+ finally{syncing=false;render();if(espDisplay&&displayFresh){await document.fonts?.ready;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(displayFresh&&!syncing)document.documentElement.dataset.esp32Ready='true';}));}}
 }
 function moveMonth(delta){const d=new Date(selectedMonth+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+delta);selectedMonth=d.toISOString().slice(0,7);render();}
 function updateFullscreenUI(active){
@@ -589,7 +598,7 @@ const orDay=e.target.closest('[data-or-day]');
  $('screen').onchange=e=>{if(e.target.id==='month-person'){personName=canonicalName(e.target.value);setPreference('monthPerson',personName);render();return;}if(e.target.id==='month-dept'){monthDept=e.target.value;setPreference('monthDept',monthDept);render();}};
  window.addEventListener('online',()=>{sync();syncOpdHolidays();});document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(Date.now()-Date.parse(data.syncedAt||0)>300000)sync();}});
  setInterval(updateBirthdayOverlay,1000); // strict 20:15 / 20:30 and half-hour boundaries
- setInterval(()=>{render();if(document.visibilityState==='visible'&&Date.now()-Date.parse(data.syncedAt||0)>300000)sync();},30000);
+ setInterval(()=>{if(espDisplay)return;render();if(document.visibilityState==='visible'&&Date.now()-Date.parse(data.syncedAt||0)>300000)sync();},30000);
 }
-async function boot(){try{const cached=await loadSnapshot();if(cached?.entries?.length&&cached.spreadsheetId===config.spreadsheetId)data=cached.erFeed?overlayER(cached,cached.erFeed,ER_SYNC_CONFIG):cached;}catch{}data.opdHolidays=getPreference('opdHolidayDates',null);rebuild();init();render();if(navigator.onLine){sync();syncOpdHolidays();}if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{});}
+async function boot(){try{const cached=await loadSnapshot();if(cached?.entries?.length&&cached.spreadsheetId===config.spreadsheetId)data=cached.erFeed?overlayER(cached,cached.erFeed,ER_SYNC_CONFIG):cached;}catch{}data.opdHolidays=getPreference('opdHolidayDates',null);rebuild();init();if(espDisplay)updateFullscreenUI(true);else render();if(navigator.onLine){sync();syncOpdHolidays();}if(!espDisplay&&'serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{});}
 boot();
