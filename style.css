@@ -617,3 +617,104 @@
  .fullscreen-mode .monitor-column .holiday-consult-cell .role{font-size:9px}
  .fullscreen-mode .monitor-column .holiday-consult-cell .staff-line>.first-call{font-size:9px;padding:1px 2px}
 }
+
+/* ESP32-only 480x320 snapshot layout. Loaded only on the isolated display branch;
+   the class is added only for display=esp32, leaving regular fullscreen unchanged. */
+#app.esp32-display.fullscreen-mode {
+ position:fixed;inset:0;width:480px;height:320px;min-height:0;max-width:none;
+ margin:0;padding:4px;box-shadow:none;border-radius:0;overflow:hidden;background:white;
+ font-family:Tahoma,"Noto Sans Thai",Arial,sans-serif;
+}
+#app.esp32-display main {
+ display:grid;grid-template-columns:64px minmax(0,1fr);
+ grid-template-rows:21px minmax(0,1fr);
+ grid-template-areas:"tabs date" "screen screen";gap:3px;
+ min-height:0;overflow:hidden;
+}
+#app.esp32-display .tabbar {display:block;padding:1px;background:#edf3f7;border-radius:4px}
+#app.esp32-display .tabbar::before {display:none}
+#app.esp32-display .tabbar .tab {display:none}
+#app.esp32-display .tabbar .tab[data-tab="duty"] {
+ display:block;width:100%;padding:2px;font-size:11px;font-weight:750;color:#145e8b;
+ background:#fff;border-radius:3px;line-height:1.2;
+}
+#app.esp32-display .date-toolbar {margin:0;gap:3px;min-width:0}
+#app.esp32-display .date-toolbar .nav-control {height:20px;border-radius:4px;flex:1}
+#app.esp32-display .date-toolbar .nav-control input {font-size:10px;padding:0 2px}
+#app.esp32-display .date-toolbar .duty-period-label {
+ max-width:none;flex:1.3;min-height:20px;height:20px;
+ border-radius:4px;padding:1px 2px;font-size:9px;line-height:1.05;
+}
+#app.esp32-display #prev-date,#app.esp32-display #next-date,
+#app.esp32-display #today-btn,#app.esp32-display #filter-btn,
+#app.esp32-display #exit-fullscreen-btn,#app.esp32-display #filter-panel,
+#app.esp32-display .dept-emoji,#app.esp32-display .er-sync-details {
+ display:none!important;
+}
+#app.esp32-display .notice {font-size:9px;padding:2px 4px;margin:0 0 2px;line-height:1.2}
+#app.esp32-display #screen.monitor-layout {
+ display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;padding:0;gap:2px;
+}
+#app.esp32-display .er-sync-status {font-size:8px;line-height:1.2;padding:2px 4px;margin:0;border-radius:3px;flex:none}
+#app.esp32-display #screen.monitor-layout>.esp32-grid {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;
+ flex:0 0 auto;align-items:stretch;gap:3px;height:auto;min-height:0;width:100%;
+}
+#app.esp32-display .esp32-grid .monitor-column {
+ display:flex;flex-direction:column;gap:2px;min-width:0;height:auto;min-height:0;
+}
+#app.esp32-display .esp32-grid .matrix-row {
+ display:grid;grid-template-columns:33px minmax(0,1fr);gap:2px;
+ flex:1 0 auto;height:auto;min-height:min-content;min-width:0;
+ overflow:visible;margin:0;padding:1px 2px;border:0;border-radius:4px;
+}
+#app.esp32-display .esp32-grid .dept-tag {
+ min-width:0;width:100%;padding:0;font-size:9px;line-height:1.15;gap:0;
+ overflow:visible;white-space:normal;
+}
+#app.esp32-display .esp32-grid .dept-label-text {white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#app.esp32-display .esp32-grid :is(.dept-grid,.duty-cell,.shared-cell,.er-split,.monitor-in-stack,.holiday-er,.holiday-consult-cell) {
+ height:auto;min-height:0;min-width:0;gap:2px;overflow:visible;
+}
+#app.esp32-display .esp32-grid .monitor-in-stack {
+ grid-template-rows:repeat(var(--in-rows,3),minmax(min-content,1fr));
+}
+#app.esp32-display .esp32-grid .monitor-med-grid {
+ grid-template-rows:repeat(var(--in-rows,2),minmax(min-content,1fr));
+}
+#app.esp32-display .esp32-grid .monitor-large-out {container-type:normal}
+#app.esp32-display .esp32-grid :is(.assignment,.monitor-large-out>.assignment,.holiday-consult-cell>.assignment,.monitor-in-stack>.assignment) {
+ height:auto;min-height:min-content;min-width:0;max-width:100%;
+ padding:1px 2px;gap:0;border-radius:3px;overflow:visible;
+}
+#app.esp32-display .esp32-grid .shared-cell>.assignment {height:100%}
+#app.esp32-display .esp32-grid .staff-line {
+ display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;
+ justify-content:center;white-space:normal;gap:0;min-width:0;width:100%;max-width:100%;
+}
+#app.esp32-display .esp32-grid .staff-line>.doctor {
+ display:block;font-size:11px;line-height:1.22;font-weight:700;min-width:0;
+ max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;
+ overflow:visible;text-overflow:clip;padding:0;
+}
+#app.esp32-display .esp32-grid .monitor-large-out .staff-line>.doctor {font-size:13px}
+#app.esp32-display .esp32-grid .role {
+ font-size:7.5px;line-height:1.2;white-space:normal;overflow:visible;
+ overflow-wrap:anywhere;max-width:100%;text-overflow:clip;
+}
+#app.esp32-display .esp32-grid .staff-line :is(.first-call,.backup) {
+ font-size:7.5px;line-height:1.2;white-space:normal;overflow:visible;overflow-wrap:anywhere;
+ padding:0 1px;max-width:100%;min-width:0;border-radius:2px;
+}
+#app.esp32-display .esp32-grid .intern-name {font-size:inherit;line-height:inherit}
+#app.esp32-display .esp32-grid .empty-cell {min-height:12px;font-size:8px;border-radius:3px}
+#app.esp32-display .esp32-grid .night-blank {min-height:0}
+#app.esp32-display .esp32-grid .er-sync-cell {min-width:0;min-height:0;gap:0;border-radius:3px}
+#app.esp32-display .esp32-grid .er-sync-warning {font-size:7px;padding:0 1px;line-height:1}
+#app.esp32-display .esp32-grid .with-shared-role {display:flex;flex-direction:column}
+#app.esp32-display .esp32-grid .shared-role {position:static;width:auto;font-size:7.5px;padding:0;line-height:1.2}
+#app.esp32-display .esp32-grid .with-shared-role>.assignment {height:auto;flex:1;padding:1px 2px}
+#app.esp32-display .esp32-grid .holiday-consult-cell {grid-template-rows:auto}
+#app.esp32-display .esp32-grid .fullscreen-muted .assignment:not(.continuous-duty),
+#app.esp32-display .esp32-grid .er-shift-inactive.assignment,
+#app.esp32-display .esp32-grid .er-shift-inactive .assignment {opacity:.82;color:#52616b}
