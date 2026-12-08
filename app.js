@@ -20,7 +20,8 @@ const displaySlot=displayParams.get('slot');
 const espDisplay=displayParams.get('display')==='esp32'&&/^\d{4}-\d{2}-\d{2}$/.test(displayDate)&&['am','pm'].includes(displaySlot);
 const displayClock=()=>espDisplay?{date:displayDate,minutes:displaySlot==='pm'?990:480}:bangkokParts();
 const ER_SYNC_CONFIG=espDisplay?{...BASE_ER_SYNC_CONFIG,month:displayDate.slice(0,7)}:BASE_ER_SYNC_CONFIG;
-let displayFresh=false;
+let displayFresh=false,displayFits=false;
+if(espDisplay)$('app').classList.add('esp32-display');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const parts=raw=>String(raw??'').split('/').map(canonicalName).filter(Boolean);
 const first=raw=>parts(raw)[0]||'';
@@ -274,6 +275,25 @@ function renderDuty(){
   let split=1,best=Infinity,sum=0;
   for(let i=1;i<units.length;i++){sum+=unitWeight(units[i-1]);const difference=Math.abs(total-2*sum);if(difference<best){best=difference;split=i;}}
   const groups=units.length>1?[units.slice(0,split),units.slice(split)]:[units];
+  if(espDisplay){
+   // No quarter-width paired departments: preserve space for Thai names.
+   // Balance columns by actual assignment count while keeping source order.
+   const compactWeight=d=>{
+    if(d==='ER')return 2;
+    if(d==='TRANSPORT')return 1;
+    if(dutyHoliday(viewedDate,data))return 1.2;
+    const am=morning(ins.date,d,true);
+    return Math.max(1.1,Math.ceil(am.length/2)*1.25+(am.some(a=>a.title)?.55:0));
+   };
+   let splitAt=1,delta=Infinity;
+   for(let i=1;i<visible.length;i++){
+    const w=g=>g.reduce((n,d)=>n+compactWeight(d),0);
+    const diff=Math.abs(w(visible.slice(0,i))-w(visible.slice(i)));
+    if(diff<delta){delta=diff;splitAt=i;}
+   }
+   const columns=visible.length>1?[visible.slice(0,splitAt),visible.slice(splitAt)]:[visible];
+   return `<div class="monitor-grid esp32-grid${dutyHoliday(viewedDate,data)?'':' weekday-monitor'}">${columns.map(group=>`<section class="monitor-column">${rows(group)}</section>`).join('')}</div>`;
+  }
   const unitHtml=u=>u.small?`<div class="monitor-pair">${rows(u.depts)}</div>`:rows(u.depts);
   return `<div class="monitor-grid${dutyHoliday(viewedDate,data)?'':' weekday-monitor'}">${groups.map(group=>`<section class="monitor-column" style="grid-template-rows:${group.map(u=>`minmax(0,${unitWeight(u)}fr)`).join(' ')}">${group.map(unitHtml).join('')}</section>`).join('')}</div>`;
  }
@@ -403,6 +423,7 @@ function scheduleMonitorFit(){
  monitorFitFrame=requestAnimationFrame(()=>{monitorFitFrame=0;fitMonitorNames();});
 }
 function fitMonitorNames(){
+ if(espDisplay){fitEsp32Grid();return;}
  if(!$('app').classList.contains('fullscreen-mode')||tab!=='duty'||window.matchMedia?.('(orientation: landscape)').matches===false)return;
  for(const cell of $('screen').querySelectorAll('.assignment')){
   const name=cell.querySelector('.staff-line>.doctor');
@@ -417,6 +438,23 @@ function fitMonitorNames(){
   const overflows=()=>cell.scrollHeight>cell.clientHeight+1||cell.scrollWidth>cell.clientWidth+1||[name,...trainees].some(n=>n.scrollWidth>n.clientWidth+1);
   while(size>11&&overflows()){size-=.5;apply();}
  }
+}
+function fitEsp32Grid(){
+ const screen=$('screen'),grid=screen.querySelector('.esp32-grid');
+ if(!grid)return;
+ displayFits=false;grid.style.zoom='1';grid.style.minHeight='0';
+ const available=Math.max(0,screen.getBoundingClientRect().bottom-grid.getBoundingClientRect().top-2);
+ let zoom=1;
+ // Measure intrinsic content, never use fixed equal-height rows or clip Thai names.
+ for(let i=0;i<16&&grid.getBoundingClientRect().height>available+.5;i++){
+  zoom=Math.max(.55,zoom-.03);grid.style.zoom=String(zoom);
+ }
+ if(grid.getBoundingClientRect().height<=available+.5){
+  grid.style.minHeight=Math.max(0,Math.floor(available/zoom)-1)+'px';
+  displayFits=grid.getBoundingClientRect().bottom<=screen.getBoundingClientRect().bottom+.5 &&
+   [...grid.querySelectorAll('.assignment,.doctor,.role,.dept-tag')].every(el=>el.scrollWidth<=el.clientWidth+2&&el.scrollHeight<=el.clientHeight+2);
+ }
+ document.documentElement.dataset.esp32Fits=String(displayFits);
 }
 function applyFullscreenDutyShading(){
  const screen=$('screen');
@@ -529,7 +567,7 @@ async function sync(){
   if(espDisplay)displayFresh=sheetResult.status==='fulfilled'&&erResult.status==='fulfilled'&&!!erResult.value&&!data.demo&&(data.sheetEntries||[]).some(e=>e.date===displayDate);
   banner(sheetResult.status==='rejected'?'Google Sheet ยังใช้สำเนาล่าสุด: '+sheetResult.reason.message:'');
  }catch(e){banner('ซิงก์ไม่สำเร็จ: '+e.message);}
- finally{syncing=false;render();if(espDisplay&&displayFresh){await document.fonts?.ready;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(displayFresh&&!syncing)document.documentElement.dataset.esp32Ready='true';}));}}
+ finally{syncing=false;render();if(espDisplay&&displayFresh){await document.fonts?.ready;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(displayFresh&&!syncing&&displayFits)document.documentElement.dataset.esp32Ready='true';}));}}
 }
 function moveMonth(delta){const d=new Date(selectedMonth+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+delta);selectedMonth=d.toISOString().slice(0,7);render();}
 function updateFullscreenUI(active){
