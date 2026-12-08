@@ -9,7 +9,7 @@ import {fetchGoogleSheet} from './sheets.js';
 import {DEPT_LABELS,DEPT_ORDER,INTERN_NAMES,DUTY_MAP} from './parser.js';
 import {bangkokParts,nextDate,lastSyncLabel,dailyColumns,fullscreenColumns,fullscreenDutyPhase,continuousDutyNames,activeErSlot} from './schedule.js';
 import {BIRTHDAY_IMAGE_PATH,birthdaySlideActive} from './birthday.js';
-import {loadSnapshot,saveSnapshot,getPreference,setPreference} from './storage.js';
+import {loadSnapshot as storedSnapshot,saveSnapshot as storeSnapshot,getPreference as storedPreference,setPreference as storePreference} from './storage.js';
 import {makeDemo} from './demo.js';
 import {DEFAULT_CONFIG} from './config.js';
 const $=id=>document.getElementById(id);
@@ -22,6 +22,12 @@ const displayClock=()=>espDisplay?{date:displayDate,minutes:displaySlot==='pm'?9
 const ER_SYNC_CONFIG=espDisplay?{...BASE_ER_SYNC_CONFIG,month:displayDate.slice(0,7)}:BASE_ER_SYNC_CONFIG;
 let displayFresh=false,displayFits=false;
 if(espDisplay)$('app').classList.add('esp32-display');
+// A display must always show the complete roster, regardless of personal PWA settings.
+const displayPrefs=new Map();
+const getPreference=(key,fallback)=>espDisplay?(displayPrefs.has(key)?displayPrefs.get(key):fallback):storedPreference(key,fallback);
+const setPreference=(key,value)=>espDisplay?displayPrefs.set(key,value):storePreference(key,value);
+const loadSnapshot=()=>espDisplay?Promise.resolve(null):storedSnapshot();
+const saveSnapshot=value=>espDisplay?Promise.resolve():storeSnapshot(value);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const parts=raw=>String(raw??'').split('/').map(canonicalName).filter(Boolean);
 const first=raw=>parts(raw)[0]||'';
@@ -283,7 +289,7 @@ function renderDuty(){
     if(d==='TRANSPORT')return 1;
     if(dutyHoliday(viewedDate,data))return 1.2;
     const am=morning(ins.date,d,true);
-    return Math.max(1.1,Math.ceil(am.length/2)*1.25+(am.some(a=>a.title)?.55:0));
+    return Math.max(1.1,Math.ceil(am.length/2)*1.25+(am.some(a=>a.title) ? .55 : 0));
    };
    let splitAt=1,delta=Infinity;
    for(let i=1;i<visible.length;i++){
@@ -455,6 +461,7 @@ function fitEsp32Grid(){
    [...grid.querySelectorAll('.assignment,.doctor,.role,.dept-tag')].every(el=>el.scrollWidth<=el.clientWidth+2&&el.scrollHeight<=el.clientHeight+2);
  }
  document.documentElement.dataset.esp32Fits=String(displayFits);
+ if(!displayFits)delete document.documentElement.dataset.esp32Ready;
 }
 function applyFullscreenDutyShading(){
  const screen=$('screen');
