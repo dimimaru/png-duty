@@ -70,7 +70,7 @@ image:
       - lvgl.label.update:
           id: duty_status
           text: !lambda |-
-            return id(loaded_slot) < 0 ? "Roster unavailable - retrying" : "Previous roster - updating";
+            return std::string(id(loaded_slot) < 0 ? "Roster unavailable - retrying" : "Previous roster - updating");
       - lvgl.widget.show: duty_status
 
 time:
@@ -123,7 +123,7 @@ script:
                   - lvgl.label.update:
                       id: duty_status
                       text: !lambda |-
-                        return id(loaded_slot) < 0 ? "Loading PNG Duty..." : "Previous roster - updating";
+                        return std::string(id(loaded_slot) < 0 ? "Loading PNG Duty..." : "Previous roster - updating");
                   - lvgl.widget.show: duty_status
                   - component.update: duty_image
                 else:
@@ -136,7 +136,7 @@ script:
             - lvgl.label.update:
                 id: duty_status
                 text: !lambda |-
-                  return id(loaded_slot) < 0 ? "Waiting for Wi-Fi..." : "Offline - last loaded roster";
+                  return std::string(id(loaded_slot) < 0 ? "Waiting for Wi-Fi..." : "Offline - last loaded roster");
             - lvgl.widget.show: duty_status
 
 lvgl:
