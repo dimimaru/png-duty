@@ -1,0 +1,12 @@
+{
+  "name": "png-duty-display",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.2",
+    "yaml": "^2.8.2"
+  }
+}

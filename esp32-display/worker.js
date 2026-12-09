@@ -1,14 +1,8 @@
+import {slotAt,isDisplayJpeg} from "./snapshot.js";
+
 // Standalone read-only snapshot Worker. Never modifies a duty roster.
 const CRON = "0 1,9 * * *";
 const IMAGE_KEY = "latest.jpg";
-function slotAt(timestamp) {
-  const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{
-    timeZone:"Asia/Bangkok",year:"numeric",month:"2-digit",day:"2-digit",
-    hour:"2-digit",hourCycle:"h23"
-  }).formatToParts(new Date(timestamp)).map(x=>[x.type,x.value]));
-  if(!["08","16"].includes(p.hour)) throw new Error("Not a scheduled Thai handover");
-  return {date:p.year+"-"+p.month+"-"+p.day,slot:p.hour==="08"?"am":"pm"};
-}
 async function capture(env, timestamp) {
   const {date,slot}=slotAt(timestamp);
   const url=new URL(env.PNG_DUTY_URL);
@@ -25,8 +19,7 @@ async function capture(env, timestamp) {
   });
   if(!res.ok)throw new Error("Browser screenshot failed: "+res.status);
   const bytes=await res.arrayBuffer();
-  const head=new Uint8Array(bytes);
-  if(head.length<1000||head[0]!==255||head[1]!==216)throw new Error("Invalid JPEG; previous snapshot retained");
+  if(!isDisplayJpeg(new Uint8Array(bytes)))throw new Error("Invalid 480x320 baseline JPEG; previous snapshot retained");
   await env.SNAPSHOTS.put(IMAGE_KEY,bytes,{metadata:{date,slot,updatedAt:new Date().toISOString()}});
 }
 function authorized(request,env) {
@@ -43,7 +36,9 @@ export default {
     if(!["GET","HEAD"].includes(request.method))return new Response("Method not allowed",{status:405});
     if(!authorized(request,env))return new Response("Unauthorized",{status:401});
     const {value,metadata}=await env.SNAPSHOTS.getWithMetadata(IMAGE_KEY,{type:"arrayBuffer"});
-    if(!value)return new Response("No valid snapshot yet",{status:503,headers:{"Cache-Control":"no-store"}});
+    const current=slotAt(Date.now());
+    if(!value||metadata?.date!==current.date||metadata.slot!==current.slot)
+      return new Response("Current snapshot is not ready",{status:503,headers:{"Cache-Control":"no-store"}});
     const etag='"'+metadata.date+"-"+metadata.slot+"-"+metadata.updatedAt+'"';
     const headers={"Cache-Control":"private, no-cache","Content-Type":"image/jpeg","ETag":etag,
       "X-Duty-Date":metadata.date,"X-Duty-Slot":metadata.slot,"X-Updated-At":metadata.updatedAt};
