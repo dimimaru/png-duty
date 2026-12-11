@@ -126,7 +126,7 @@ function consultRoles(){
  return new Map([...all].map(([dept,roles])=>[dept,[...roles.values()]]));
 }
 function filteredOutHtml(date,dept,holiday=false){
- if(!outRoleFilterActive(dept)){
+ if(!outRoleFilterActive(dept) && !(espDisplay && dept==='OB-GYN')){
   const a=overnight(date,dept);
   return a.name?card(a.name,{minor:a.minor}):empty();
  }
