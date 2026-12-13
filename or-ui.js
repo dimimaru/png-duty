@@ -1,7 +1,7 @@
 // Compact daily and weekly OR boards. Person links reuse the app's existing monthly profile navigation.
 import {OR_ROOM_IDS,OR_DAY_LABELS,OR_SCHEDULE,orDayOfDate} from './or.js';
 import {canonicalName} from './names.js';
-import {nextDate} from './schedule.js';
+import {nextDate,bangkokParts} from './schedule.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const shortDate=date=>new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short'}).format(new Date(date+'T12:00:00Z'));
 const roomName=room=>room==='M'?'Minor': 'OR '+room;
@@ -28,9 +28,11 @@ export function renderOrSchedule(viewedDate,layout,colors,personLink,holidayChec
  const toolbar=`<div class="or-controls"><div class="or-day-choices" role="group" aria-label="เลือกวันผ่าตัด">${dayChoices}</div><button class="or-view-button" type="button" data-or-layout="${layout==='week'?'day':'week'}">${layout==='week'?'ดูรายวัน':'ดูทั้งสัปดาห์'}</button></div>`;
  const intro=`<div class="or-intro"><strong>ตารางห้องผ่าตัด (OR)</strong><small>ตารางประจำสัปดาห์ · ฉบับแก้ไข 5.2</small></div><p class="or-explain">สีตามแพทย์ = <b>เจ้าของห้อง</b> กดชื่อดูตารางรายคนได้ · ช่องสีเทา = <b>แผนกใช้เมื่อมีเคส</b> ไม่ได้ระบุแพทย์เจ้าของห้อง · M = Minor · เป็นผังสิทธิ์ใช้ห้อง ไม่ใช่รายการผ่าตัดจริง</p>`;
  if(layout==='week'){
-  const heading=weekdays.map(day=>`<th colspan="2" class="or-weekday weekday-${day}"><button type="button" data-or-day="${day}">${OR_DAY_LABELS[day]}<small>${shortDate(nextDate(monday,day-1))}</small></button></th>`).join('');
-  const periods=weekdays.map(()=>'<th>เช้า</th><th>บ่าย</th>').join('');
-  const rows=OR_ROOM_IDS.map(room=>`<tr><th scope="row" class="or-week-room">${roomName(room)}</th>${weekdays.map(day=>['am','pm'].map(period=>`<td class="or-week-slot">${roomSlots(day,room,period,colors,personLink)}</td>`).join('')).join('')}</tr>`).join('');
+  const today=bangkokParts().date;
+  const current=day=>nextDate(monday,day-1)===today?' or-today':'';
+  const heading=weekdays.map(day=>`<th colspan="2" class="or-weekday weekday-${day}${current(day)}"><button type="button" data-or-day="${day}">${OR_DAY_LABELS[day]}<small>${shortDate(nextDate(monday,day-1))}</small></button></th>`).join('');
+  const periods=weekdays.map(day=>`<th class="am${current(day)}">เช้า</th><th class="pm${current(day)}">บ่าย</th>`).join('');
+  const rows=OR_ROOM_IDS.map(room=>`<tr><th scope="row" class="or-week-room">${roomName(room)}</th>${weekdays.map(day=>['am','pm'].map(period=>`<td class="or-week-slot ${period}${current(day)}">${roomSlots(day,room,period,colors,personLink)}</td>`).join('')).join('')}</tr>`).join('');
   return intro+toolbar+`<p class="or-week-hint">เลื่อนตารางซ้าย–ขวาเพื่อดูวันอื่น หรือแตะหัววันเพื่อดูแบบรายวัน</p><div class="or-week-scroll" tabindex="0" aria-label="ตาราง OR ทั้งสัปดาห์ เลื่อนซ้ายขวาได้"><table class="or-week-table"><thead><tr><th rowspan="2" class="or-week-room">ห้อง</th>${heading}</tr><tr>${periods}</tr></thead><tbody>${rows}</tbody></table></div>`;
  }
  const holiday=holidayCheck(activeDate);

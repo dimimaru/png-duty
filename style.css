@@ -634,3 +634,38 @@
 .calendar .staff-line{flex-wrap:wrap;justify-content:center}
 .calendar .staff-line .doctor,.calendar .first-call .intern-name{font-size:clamp(11px,.85vw,15px);white-space:normal;overflow-wrap:anywhere}
 .calendar .activity{white-space:normal;overflow-wrap:anywhere}
+
+/* Consult and clinic boards */
+.date-field{flex:1;min-width:0;position:relative;text-align:center}
+#full-date{display:none}
+.fullscreen-mode #full-date{display:block;font-size:clamp(12px,1.1vw,18px);font-weight:700;color:#183e59;line-height:1.1}
+.fullscreen-mode #view-date{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.fullscreen-mode #view-date::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+#screen .dept-tag{font-size:12px;padding:2px;text-decoration:none;line-height:1.2}
+.fullscreen-mode #screen .monitor-column .dept-tag{font-size:clamp(14px,1.14vw,20px);container-type:inline-size}
+.fullscreen-mode #screen .monitor-column .matrix-row{grid-template-columns:var(--dept-label-width,72px) minmax(0,1fr)}
+.fullscreen-mode #screen .dept-label-text{font-size:min(1em,21cqw)}
+.er-opd{background:#424e60;color:white;border-radius:5px;padding:1px 5px;font-size:10px;line-height:1.35;text-align:center;max-width:100%}
+#screen .er-opd .opd-pair{font-size:inherit;color:inherit;white-space:normal}
+.fullscreen-mode .monitor-column .er-opd{font-size:clamp(11px,.92vw,16px)}
+.er-unassigned{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#screen .accent-person,#screen .accent-person :is(.doctor,.role,.or-person,.clinic-doctor){color:white;text-decoration-color:#ffffff80}
+#screen :is(.fullscreen-muted,.upcoming-in-shift,.er-shift-inactive) .assignment.accent-person:not(.continuous-duty) :is(.doctor,.role),#screen .er-shift-inactive.accent-person :is(.doctor,.role){color:#344659}
+.clinic-link{border:0;background:transparent;font:inherit;color:#145a86;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:5px 1px}
+.clinic-off{font-size:12px;text-align:center;color:#728496}
+#screen .smc-scroll{overflow-x:auto;padding:3px}
+#screen .smc-table{min-width:660px}
+#screen .smc-table .clinic-card small{font-size:clamp(15px,1.4vw,24px);line-height:1.35;font-weight:700;padding:3px}
+#screen .smc-table .clinic-card strong{font-size:11px}
+#screen .smc-table tr[aria-current=date]{outline:3px solid #df2438;outline-offset:0}
+#screen .or-entry{flex-direction:row;align-items:center;justify-content:flex-start;gap:5px;white-space:nowrap;min-height:30px}
+#screen .or-entry .or-person{white-space:nowrap}
+#screen .or-specialty{font-size:10px;flex-shrink:0}
+#screen .or-week-table{min-width:1510px;border-spacing:0}
+#screen .or-week-table .or-today{border-radius:0;border:0 solid #df2438}
+#screen .or-week-table .or-weekday.or-today{border-width:3px 3px 0}
+#screen .or-week-table .am.or-today{border-left-width:3px}
+#screen .or-week-table .pm.or-today{border-right-width:3px}
+#screen .or-week-table tbody tr:last-child .or-today{border-bottom-width:3px}
+.or-day-board{overflow-x:auto}
+.or-day-board>:is(.or-day-heading,.or-day-row){min-width:390px}
