@@ -248,7 +248,7 @@ function renderDuty(){
   const weight=d=>{
    if(d==='ER')return 2.25;
 
-   if(['SURG','ORTHO'].includes(d))return 1.25;
+   if(['SURG','ORTHO'].includes(d))return 1.8;
    const am=morning(ins.date,d,true),pm=overnight(outs.date,d);
    if(am.length===1&&am[0].name===pm.name&&!am[0].title)return .65;
    if(d==='MED'&&!dutyHoliday(viewedDate,data))return Math.max(2.6,am.length);
