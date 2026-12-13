@@ -669,3 +669,20 @@
 #screen .or-week-table tbody tr:last-child .or-today{border-bottom-width:3px}
 .or-day-board{overflow-x:auto}
 .or-day-board>:is(.or-day-heading,.or-day-row){min-width:390px}
+
+/* Department selection spans the consult board, including monitor mode. */
+.fullscreen-mode main{position:relative}
+.fullscreen-mode #filter-panel:has(.consult-filter-list){position:absolute;inset:0 0 auto;grid-area:screen;z-index:12;max-height:100%;overflow:auto;box-shadow:0 8px 20px #12395222}
+#filter-panel .consult-filter-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,45%),1fr));gap:8px;max-height:65dvh;padding:4px}
+#filter-panel .consult-filter-list label{display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;background:white;color:#37556c;border:1px solid #d1dee7;border-radius:9px;padding:12px 4px;font-size:14px;font-weight:650;min-height:46px}
+#filter-panel .consult-filter-list label:has(:checked){color:white;background:#145a86;border-color:#145a86}
+.consult-filter-list input{width:17px;height:17px;margin:0;accent-color:#167e67}
+#filter-panel .filter-title{gap:8px;flex-wrap:wrap}
+#filter-panel #select-all{margin-left:auto}
+#filter-panel #filter-done{background:#116954;color:white;border:0;border-radius:7px;padding:8px 16px;cursor:pointer}
+#screen .monitor-column .monitor-med-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--in-rows),minmax(0,1fr))}
+#screen .monitor-med-grid>.assignment{flex-direction:row;align-items:center;gap:6px}
+#screen .monitor-med-grid .role{flex:0 1 auto}
+@media(max-width:720px),(orientation:portrait){
+ .fullscreen-mode #filter-panel:has(.consult-filter-list){grid-area:auto;top:75px;max-height:calc(100% - 75px)}
+}

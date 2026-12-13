@@ -13,7 +13,8 @@ import {loadSnapshot,saveSnapshot,getPreference,setPreference} from './storage.j
 import {makeDemo} from './demo.js';
 import {DEFAULT_CONFIG} from './config.js';
 const DEPT_ORDER=ALL_DEPTS.filter(d=>d!=='TRANSPORT');
-const accents=new Map(Object.entries({'กชนิภา':'#7736a5','เอื้ออังกูร':'#006858','ณภัทร':'#a74408','อักษราภัค':'#214f9b','โชษิตา':'#ab2153'}));
+const accents=new Map(Object.entries({'กชนิภา':'#7736a5','เอื้ออังกูร':'#006858','ณภัทร':'#a74408','อักษราภัค':'#214f9b','โชษิตา':'#ab2153',
+ 'ศุภกาญจน์':'#6a4800','ชลธิชา':'#006680','ธิดารัตน์':'#902635','เล็ก':'#3c6118','อภิชา':'#443099'}));
 let clinicGroup='MED';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,7 +22,7 @@ const parts=raw=>String(raw??'').split('/').map(canonicalName).filter(Boolean);
 const first=raw=>parts(raw)[0]||'';
 const isInternEntry=e=>/^(?:intern(?:\s|$)|1st call)/i.test(e.role||'');
 let data=makeDemo(),config=getPreference('connection',DEFAULT_CONFIG),tab='duty',viewedDate=bangkokParts().date,selectedMonth=viewedDate.slice(0,7),auto=true,filterOpen=false;
-let excludedConsultRoles=getPreference('consultRolesExcluded',[]),expandedConsultDepts=new Set();
+let excludedConsultRoles=getPreference('consultRolesExcluded',[]);
 if(!Array.isArray(excludedConsultRoles))excludedConsultRoles=[];
 let selectedDepts=getPreference('departments',DEPT_ORDER),selectedOpds=getPreference('opds-v4',[...OPD_GROUPS,'DENTAL']),monthDept=getPreference('monthDept','ER'),syncing=false;
 let opdMode='in',orLayout=getPreference('orLayout','day')==='week'?'week':'day',opdOverrides=getPreference('opdHolidayOverrides',[]),holidaySyncTime=getPreference('opdHolidaySyncTime','');
@@ -172,9 +173,9 @@ function departmentRow(dept,cols){
  if(dutyHoliday(viewedDate,data))return `<div class="matrix-row" data-department="${dept}"><button class="dept-tag" data-dept="${dept}">${departmentLabel(dept)}</button><div class="dept-grid"><div class="shared-cell holiday-consult-cell${['MED','PED','OB-GYN','PSY'].includes(dept)?' monitor-large-out':''}">${filteredOutHtml(viewedDate,dept,true)}</div></div></div>`;
  const ins=cols.find(c=>c.key==='in'),outs=cols.find(c=>c.key==='out'),am=morning(ins.date,dept,true),pm=overnight(outs.date,dept);
  const richMonitor=$('app').classList.contains('fullscreen-mode')&&['MED','PED','OB-GYN','PSY'].includes(dept);
- const match=!roleFilterActive(dept)&&!richMonitor&&dept!=='EYE'&&ins.date===outs.date?am.findIndex(a=>a.name&&a.name===pm.name&&!a.phone):-1,remaining=am.filter((_,i)=>i!==match);
+ const match=!roleFilterActive(dept)&&!richMonitor&&ins.date===outs.date?am.findIndex(a=>a.name&&a.name===pm.name&&!a.phone):-1,remaining=am.filter((_,i)=>i!==match);
  const monitor=$('app').classList.contains('fullscreen-mode'),stackedIn=monitor&&['MED','PED'].includes(dept);
- const inHtml=stackedIn?`<div class="monitor-in-stack${dept==='MED'?' monitor-med-grid':''}" style="--in-cols:${dept==='MED'?2:Math.max(1,Math.ceil(remaining.length/3))};--in-rows:${dept==='MED'?Math.max(1,Math.ceil(remaining.length/2)):Math.max(1,Math.min(3,remaining.length))}">${remaining.map(a=>card(a.name,a)).join('')||empty()}</div>`:remaining.map(a=>card(a.name,a)).join('')||empty(),outHtml=filteredOutHtml(outs.date,dept);
+ const inHtml=stackedIn?`<div class="monitor-in-stack${dept==='MED'?' monitor-med-grid':''}" style="--in-cols:${dept==='MED'?1:Math.max(1,Math.ceil(remaining.length/3))};--in-rows:${dept==='MED'?Math.max(1,remaining.length):Math.max(1,Math.min(3,remaining.length))}">${remaining.map(a=>card(a.name,a)).join('')||empty()}</div>`:remaining.map(a=>card(a.name,a)).join('')||empty(),outHtml=filteredOutHtml(outs.date,dept);
  const shared=match>=0?`<div class="shared-cell${am[match].title?' with-shared-role':''}">${am[match].title?`<span class="shared-role" style="left:${cols[0].key==='in'?'0':'50%'}">${esc(am[match].title)}</span>`:''}${card(pm.name,{minor:pm.minor})}</div>`:'';
  const rest=match>=0?(remaining.length?`<div class="duty-cell" style="grid-column:${cols[0].key==='in'?1:2}">${inHtml}</div>`:''):cols.map(c=>`<div class="duty-cell${richMonitor&&c.key==='out'?' monitor-large-out':''}${c.preview?' upcoming-in-shift':''}" data-duty-slot="${c.key}">${c.key==='in'?inHtml:outHtml}</div>`).join('');
  return `<div class="matrix-row${am.length===1&&match>=0?' monitor-compact':''}" data-department="${dept}"><button class="dept-tag" data-dept="${dept}">${departmentLabel(dept)}</button><div class="dept-grid">${shared}${rest}</div></div>`;
@@ -193,10 +194,7 @@ function erShiftNames(date,key){
 function erSyncStatus(){
  const month=tab==='month'?selectedMonth:viewedDate.slice(0,7);
  if(month!==ER_SYNC_CONFIG.month||tab==='opd')return '';
- const feed=data.erFeed;
- const differences=Object.values(data.erComparisons||{}).filter(c=>c.different).length;
- const text=feed?'ER-duty · ฉบับจริง รุ่น '+feed.revision+' · ต่างจาก Sheet '+differences+' ช่อง':'ER ยังใช้ Google Sheet · รอตารางฉบับจริงจาก ER-duty';
- return '<div class="er-sync-status">'+esc(text)+(erSyncError?'<small>'+esc(erSyncError)+' · คงข้อมูลล่าสุดที่อ่านสำเร็จ</small>':'')+'</div>';
+ return erSyncError?'<div class="er-sync-status">'+esc(erSyncError)+' · คงข้อมูลล่าสุดที่อ่านสำเร็จ</div>':'';
 }
 function markErShift(html,key,date){
  return html.replace('<div ',`<div data-er-shift="${esc(key)}" data-er-date="${esc(date)}" `);
@@ -253,7 +251,7 @@ function renderDuty(){
    if(['SURG','ORTHO'].includes(d))return 1.25;
    const am=morning(ins.date,d,true),pm=overnight(outs.date,d);
    if(am.length===1&&am[0].name===pm.name&&!am[0].title)return .65;
-   if(d==='MED'&&!dutyHoliday(viewedDate,data))return 2.6;
+   if(d==='MED'&&!dutyHoliday(viewedDate,data))return Math.max(2.6,am.length);
    if(d==='PED'&&!dutyHoliday(viewedDate,data))return 3;
    return Math.max(1,am.length*1.1);
   };
@@ -409,16 +407,14 @@ function renderFilter(){
  const isOpd=tab==='opd',all=isOpd?opdChoices():DEPT_ORDER,selected=isOpd?selectedOpds:selectedDepts;
  $('filter-panel').hidden=!filterOpen||tab==='month'||(isOpd&&opdMode==='or');
  $('filter-btn').setAttribute('aria-expanded',String(filterOpen));
- const title=`<div class="filter-title">${isOpd?'เลือก OPD':'เลือกแผนกและแผนกย่อย'}<button id="select-all">เลือกทั้งหมด</button></div>`;
+ const title=`<div class="filter-title">${isOpd?'เลือก OPD':'เลือกแผนก consult'}<button id="select-all">เลือกทั้งหมด</button>${isOpd?'':'<button id="filter-done">เสร็จ</button>'}</div>`;
  if(isOpd){
   $('filter-panel').innerHTML=title+`<div class="filter-options">${all.map(d=>`<label><input class="filter-check" type="checkbox" value="${d}" ${selected.includes(d)?'checked':''}>${esc(OPD_LABELS[d]||d)}</label>`).join('')}</div>`;
   return;
  }
- const groups=consultRoles();
- $('filter-panel').innerHTML=title+'<div class="consult-filter-list">'+all.map(dept=>{
-  const roles=groups.get(dept)||[],enabled=roles.filter(roleVisible).length;
-  return `<section class="consult-filter-group"><div class="consult-filter-heading"><label><input class="filter-check" type="checkbox" value="${dept}" ${selected.includes(dept)?'checked':''}>${esc(DEPT_LABELS[dept]||dept)}</label><button type="button" data-only-dept="${dept}">เฉพาะแผนก</button></div>${roles.length?`<details class="consult-subdetails" data-role-dept="${dept}" ${expandedConsultDepts.has(dept)?'open':''}><summary>แผนกย่อย ${enabled}/${roles.length}</summary><div class="consult-suboptions">${roles.map(role=>{const id=consultRoleId(role),name=roleTitle(role)||role.role;return `<div class="consult-suboption"><label><input type="checkbox" class="filter-role-check" value="${esc(id)}" ${roleVisible(role)?'checked':''}><span>${esc(name)}</span></label><button type="button" data-only-role="${esc(id)}" data-role-parent="${dept}">เฉพาะ</button></div>`;}).join('')}</div></details>`:''}</section>`;
- }).join('')+'</div>';
+ $('filter-panel').innerHTML=title+'<div class="consult-filter-list">'+all.map(dept=>
+  `<label><input class="filter-check" type="checkbox" value="${dept}" ${selected.includes(dept)?'checked':''}><span>${esc(DEPT_LABELS[dept]||dept)}</span></label>`
+ ).join('')+'</div>';
  $('filter-panel').querySelector('.consult-filter-list').scrollTop=filterScroll;
 }
 
@@ -479,18 +475,6 @@ function applyErShiftShading(){
  for(const el of $('screen').querySelectorAll('[data-department="ER"] [data-er-shift]'))
   el.classList.toggle('er-shift-inactive',el.dataset.erShift!==active||el.dataset.erDate!==activeDate);
 }
-function updateFullscreenDutyPeriodLabel(){
- const label=$('duty-period-label');
- if(!label)return;
- const show=$('app').classList.contains('fullscreen-mode')&&tab==='duty'&&!dutyHoliday(viewedDate,data);
- label.hidden=!show;
- if(!show){label.textContent='';return;}
- // Display the actual dates bound to each visible duty slot, not just viewedDate.
- // At 16:30–23:59, IN shows elapsed duty from today and OUT shows today's active duty.
- const shortDate=date=>new Intl.DateTimeFormat('th-TH',{timeZone:'UTC',day:'numeric',month:'short'}).format(new Date(date+'T12:00:00Z'));
- label.textContent=dayColumns().map(c=>(c.key==='in'?'ในเวลา ':'นอกเวลา ')+shortDate(c.date)).join('  ·  ');
- label.title='วันที่ของแต่ละช่วงเวรที่กำลังแสดงจริง';
-}
 // Birthday photo covers only the LIVE consult fullscreen at the scheduled Bangkok time.
 // The roster continues rendering and syncing behind it, so it is immediately available again.
 function updateBirthdayOverlay(){
@@ -520,7 +504,7 @@ function render(){
  $('full-date').textContent=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(viewedDate+'T12:00:00Z'));
  $('view-date').value=viewedDate;$('month-input').value=selectedMonth;$('month-label').textContent=new Intl.DateTimeFormat('en-GB',{month:$('app').classList.contains('fullscreen-mode')?'long':'short',year:'numeric',timeZone:'UTC'}).format(new Date(selectedMonth+'-01T12:00:00Z'));
  $('today-btn').textContent=monthly?'เดือนนี้':'วันนี้';$('filter-btn').textContent=tab==='opd'?'กรอง OPD':'กรองแผนก';
- updateFullscreenDutyPeriodLabel();
+
  $('screen').classList.toggle('monitor-layout',$('app').classList.contains('fullscreen-mode')&&tab==='duty');
  $('screen').classList.toggle('weekday-monitor-layout',$('app').classList.contains('fullscreen-mode')&&tab==='duty'&&!dutyHoliday(viewedDate,data));
  $('screen').innerHTML=erSyncStatus()+(monthly?renderMonth():tab==='opd'?renderOpd():renderDuty());
@@ -595,27 +579,13 @@ function init(){
  $('today-btn').onclick=()=>{if(tab==='month')selectedMonth=bangkokParts().date.slice(0,7);else{auto=true;viewedDate=bangkokParts().date;}render();};
  $('refresh-btn').onclick=sync;$('filter-btn').onclick=()=>{filterOpen=!filterOpen;renderFilter();};
  $('filter-panel').onchange=e=>{
- if(e.target.matches('.filter-role-check')){
-  excludedConsultRoles=e.target.checked?excludedConsultRoles.filter(id=>id!==e.target.value):[...new Set([...excludedConsultRoles,e.target.value])];
-  setPreference('consultRolesExcluded',excludedConsultRoles);render();return;
- }
  if(!e.target.matches('.filter-check'))return;const opd=tab==='opd';let list=opd?selectedOpds:selectedDepts;list=e.target.checked?[...new Set([...list,e.target.value])]:list.filter(x=>x!==e.target.value);if(opd)selectedOpds=list;else selectedDepts=list;setPreference(opd?'opds-v4':'departments',list);render();};
  $('filter-panel').onclick=e=>{
- const summary=e.target.closest('summary');
- if(summary?.parentElement?.dataset.roleDept){
-  const dept=summary.parentElement.dataset.roleDept;
-  if(expandedConsultDepts.has(dept))expandedConsultDepts.delete(dept);else expandedConsultDepts.add(dept);
-  return;
- }
- const onlyRole=e.target.closest('[data-only-role]');
- if(onlyRole){
-  const dept=onlyRole.dataset.roleParent,id=onlyRole.dataset.onlyRole,roles=consultRoles().get(dept)||[];
-  selectedDepts=[dept];excludedConsultRoles=[...excludedConsultRoles.filter(x=>!x.startsWith(dept+'|')),...roles.filter(role=>consultRoleId(role)!==id).map(consultRoleId)];
-  setPreference('departments',selectedDepts);setPreference('consultRolesExcluded',excludedConsultRoles);filterOpen=false;render();return;
- }
- const onlyDept=e.target.closest('[data-only-dept]');
- if(onlyDept){const dept=onlyDept.dataset.onlyDept;selectedDepts=[dept];excludedConsultRoles=excludedConsultRoles.filter(id=>!id.startsWith(dept+'|'));setPreference('departments',selectedDepts);setPreference('consultRolesExcluded',excludedConsultRoles);filterOpen=false;render();return;}
- if(e.target.id!=='select-all')return;if(tab==='opd')selectedOpds=[...new Set([...OPD_GROUPS,'DENTAL'])];else {selectedDepts=[...DEPT_ORDER];excludedConsultRoles=[];setPreference('consultRolesExcluded',excludedConsultRoles);}setPreference(tab==='opd'?'opds-v4':'departments',tab==='opd'?selectedOpds:selectedDepts);render();};
+ if(e.target.id==='filter-done'){filterOpen=false;renderFilter();return;}
+ if(e.target.id!=='select-all')return;
+ if(tab==='opd')selectedOpds=[...new Set([...OPD_GROUPS,'DENTAL'])];
+ else selectedDepts=[...DEPT_ORDER];
+ setPreference(tab==='opd'?'opds-v4':'departments',tab==='opd'?selectedOpds:selectedDepts);render();};
  $('screen').onclick=e=>{
  const clinic=e.target.closest('[data-clinic]');
  if(clinic){if(tab!=='month')selectedMonth=viewedDate.slice(0,7);clinicGroup=clinic.dataset.clinic;monthMode='clinic';tab='month';filterOpen=false;render();return;}
