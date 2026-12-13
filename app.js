@@ -503,6 +503,7 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'เบญญา':[null,'ch380','ch381','ch382'], 'ธิดารัตน์':[null,'ch383','ch384','ch385'], 'นิรมล':[null,'ch386','ch387','ch388'],
  'ศุภฤกษ์':['SURG','sx0','1d50','1d51'], 'อภิชา':['ORTHO','62a0','62a1','62a2'], 'นาถชนก':['PED','ef60','ef61','ef62'],
  'กฤษฎา':['ER','avatar-18f-768','39c0','39c1'], 'ปรัชนันท์':['PSY','avatar-b59-768','39c2','39c3'],
  'กฤศญา':['ER','avatar-482-768','8a50','8a51'], 'โชษิตา':['ER','avatar-615-768','8a52','8a53'],
@@ -518,8 +519,9 @@ function dailyFace(name,date){
 function showFaces(date){
  for(const el of $('screen').querySelectorAll('[data-department] .staff-line>.doctor[data-person]')){
   const name=el.dataset.person, row=dutyFaces[name];
-  if(!row||el.closest('[data-department]').dataset.department!==row[0])continue;
+  if(!row||row[0]&&el.closest('[data-department]').dataset.department!==row[0])continue;
   el.classList.add('daily-face');
+  if(!row[0])el.classList.add('chibi-staff');
   el.style.setProperty('--portrait','url("./assets/'+row[1+dailyFace(name,date)]+'.webp")');
  }
 }

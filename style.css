@@ -737,3 +737,6 @@
 .fullscreen-mode #screen :is([data-department="SURG"],[data-department="ORTHO"],[data-department="PED"]) .staff-line:has(>.daily-face){flex:1 1 auto;min-height:0;height:100%;max-height:24vh;width:100%;flex-wrap:nowrap}
 .fullscreen-mode #screen .staff-line>.doctor.daily-face:is([data-person="ศุภฤกษ์"],[data-person="นาถชนก"],[data-person="อภิชา"]){height:100%;width:100%;flex:1 1 auto}
 .fullscreen-mode #screen .staff-line>.daily-face~.first-call{flex:none}
+
+.fullscreen-mode #screen [data-department] .staff-line:has(>.chibi-staff){flex:1 1 auto;min-height:0;height:100%;max-height:24vh;width:100%;flex-wrap:nowrap}
+.fullscreen-mode #screen .staff-line>.doctor.chibi-staff{height:100%;width:100%;flex:1 1 auto}
