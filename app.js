@@ -428,12 +428,20 @@ function fitMonitorNames(){
  for(const doctor of $('screen').querySelectorAll('[data-department="MED"] .monitor-large-out .staff-line>.doctor')){
   doctor.classList.toggle('med-portrait',getComputedStyle(doctor).backgroundImage!=='none');
  }
+ const faces=[...$('screen').querySelectorAll('.staff-line>.doctor.daily-face')];
+ for(const face of faces)face.classList.remove('named-face');
+ const sizes=faces.map(face=>Math.min(face.clientWidth,face.clientHeight));
+ faces.forEach((face,i)=>{
+  if(sizes[i]>96)return;
+  face.classList.add('named-face');
+  face.style.setProperty('--face-side',Math.max(20,sizes[i])+'px');
+ });
  if(window.matchMedia?.('(orientation: landscape)').matches===false)return;
  for(const cell of $('screen').querySelectorAll('.assignment')){
   const name=cell.querySelector('.staff-line>.doctor');
   if(!name)continue;
   name.style.fontSize='';
-  if(name.classList.contains('med-portrait')){
+  if(name.classList.contains('daily-face')||name.classList.contains('med-portrait')){
    cell.querySelectorAll('.first-call').forEach(el=>el.style.fontSize='');
    continue;
   }

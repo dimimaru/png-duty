@@ -740,3 +740,15 @@
 
 .fullscreen-mode #screen [data-department] .staff-line:has(>.chibi-staff){flex:1 1 auto;min-height:0;height:100%;max-height:24vh;width:100%;flex-wrap:nowrap}
 .fullscreen-mode #screen .staff-line>.doctor.chibi-staff{height:100%;width:100%;flex:1 1 auto}
+
+/* Keep the portrait and its name together as one clickable target. */
+.fullscreen-mode #screen [data-department] .staff-line>.doctor.daily-face.named-face{
+ box-sizing:border-box;width:100%;max-width:100%;min-width:0;container-type:normal;
+ display:flex;justify-content:center;align-items:center;gap:4px;
+ background-image:none!important;font-size:clamp(12px,1.1vw,20px)!important;
+ white-space:normal;overflow-wrap:anywhere;line-height:1.15
+}
+.fullscreen-mode #screen .doctor.named-face::before{
+ content:"";display:block;flex:none;width:min(var(--face-side),45%);height:100%;
+ background:var(--portrait) center right/contain no-repeat
+}
