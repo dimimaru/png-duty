@@ -503,6 +503,7 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'วราพงษ์':[null,'33bb-0','33bb-1','33bb-2'],
  'พิชชา':[null,'8ca4-0','8ca4-1','8ca4-2'],
  'วราลักษณ์':[null,'863e-0','863e-1','863e-2'],
  'พฤตินาถ':['MED','5b4f-0','5b4f-1','5b4f-2'],
