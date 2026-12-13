@@ -1,5 +1,5 @@
-const CACHE = 'png-duty-shell-v34-faces';
-const SHELL = ['./assets/avatar-18f-768.webp','./assets/avatar-615-768.webp','./assets/avatar-482-768.webp','./assets/avatar-3d9-768.webp','./assets/avatar-b59-768.webp', './', './index.html', './style.css?v=faces34', './app.js?v=med32', './birthday.js', './parser.js', './schedule.js', './sheets.js', './storage.js', './demo.js', './config.js', './opd.js', './or.js', './or-ui.js', './names.js', './er-sync.js', './er-sync-config.js', './manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-180.png','./assets/birthday-53.png'];
+const CACHE = 'png-duty-shell-v35-faces';
+const SHELL = ['./assets/avatar-ff1-768.webp', './assets/avatar-18f-768.webp','./assets/avatar-615-768.webp','./assets/avatar-482-768.webp','./assets/avatar-3d9-768.webp','./assets/avatar-b59-768.webp', './', './index.html', './style.css?v=faces35', './app.js?v=med32', './birthday.js', './parser.js', './schedule.js', './sheets.js', './storage.js', './demo.js', './config.js', './opd.js', './or.js', './or-ui.js', './names.js', './er-sync.js', './er-sync-config.js', './manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-180.png','./assets/birthday-53.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });

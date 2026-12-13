@@ -727,3 +727,6 @@
 .fullscreen-mode #screen [data-department="PSY"] .staff-line>.doctor[data-person="ปรัชนันท์"]{height:100%;width:100%;min-height:0;min-width:0;max-height:24vh;padding:0;font-size:0!important;background:center/contain no-repeat url("assets/avatar-b59-768.webp")}
 .fullscreen-mode #screen [data-department="PSY"] .monitor-large-out .staff-line>.doctor[data-person="ปรัชนันท์"]{flex:1 1 auto;height:100%}
 .fullscreen-mode #screen [data-department="PSY"] .staff-line>.doctor[data-person="ปรัชนันท์"]~.first-call{flex:none}
+
+.fullscreen-mode #screen [data-department="MED"] .staff-line:has(>.doctor[data-person="พัทธมน"]){height:clamp(48px,24vh,340px);min-height:0;max-height:100%;flex:1 1 auto;flex-wrap:nowrap}
+.fullscreen-mode #screen [data-department="MED"] .staff-line>.doctor[data-person="พัทธมน"]{height:100%;max-height:clamp(48px,24vh,340px);width:clamp(48px,24vh,340px);min-height:0;min-width:0;padding:0;font-size:0!important;background:center/contain no-repeat url("assets/avatar-ff1-768.webp")}
