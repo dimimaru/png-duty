@@ -501,6 +501,28 @@ function updateBirthdayOverlay(){
  overlay.hidden=!ready;
  overlay.setAttribute('aria-hidden',String(!ready));
 }
+
+const dutyFaces={
+ 'ศุภฤกษ์':['SURG','sx0','1d50','1d51'], 'อภิชา':['ORTHO','62a0','62a1','62a2'], 'นาถชนก':['PED','ef60','ef61','ef62'],
+ 'กฤษฎา':['ER','avatar-18f-768','39c0','39c1'], 'ปรัชนันท์':['PSY','avatar-b59-768','39c2','39c3'],
+ 'กฤศญา':['ER','avatar-482-768','8a50','8a51'], 'โชษิตา':['ER','avatar-615-768','8a52','8a53'],
+ 'เดชตระการ':['MED','avatar-895-768','1d52','1d53'], 'ธญาณินท์':['MED','avatar-3d9-768','1520','1521'], 'พัทธมน':['MED','avatar-ff1-768','1522','1523']
+};
+function dailyFace(name,date){
+ const day=Date.parse(date+'T00:00:00Z')/86400000, block=Math.floor(day/3);
+ const hash=k=>{let n=k;for(const ch of name)n=Math.imul(n^ch.charCodeAt(0),16777619);return (n^(n>>>16))>>>0};
+ const first=hash(block)%3,next=hash(block+1)%3;
+ const last=first===next?(first+1+(hash(~block)%2))%3:3-first-next;
+ return [first,3-first-last,last][day%3];
+}
+function showFaces(date){
+ for(const el of $('screen').querySelectorAll('[data-department] .staff-line>.doctor[data-person]')){
+  const name=el.dataset.person, row=dutyFaces[name];
+  if(!row||el.closest('[data-department]').dataset.department!==row[0])continue;
+  el.classList.add('daily-face');
+  el.style.setProperty('--portrait','url("./assets/'+row[1+dailyFace(name,date)]+'.webp")');
+ }
+}
 function render(){
  if(auto)viewedDate=bangkokParts().date;
  const renderKey=[tab,viewedDate,selectedMonth,$('app').classList.contains('fullscreen-mode')].join('|');
@@ -516,6 +538,7 @@ function render(){
  $('screen').classList.toggle('monitor-layout',$('app').classList.contains('fullscreen-mode')&&tab==='duty');
  $('screen').classList.toggle('weekday-monitor-layout',$('app').classList.contains('fullscreen-mode')&&tab==='duty'&&!dutyHoliday(viewedDate,data));
  $('screen').innerHTML=erSyncStatus()+(monthly?renderMonth():tab==='opd'?renderOpd():renderDuty());
+ if(tab==='duty'&&$('app').classList.contains('fullscreen-mode'))showFaces(viewedDate);
  for(const link of $('screen').querySelectorAll('.staff-line>.doctor,.clinic-doctor,.or-person')){
   if(accents.has(link.dataset.person))link.closest('.assignment:not(.intern),small,.or-owner')?.classList.add('accent-person');
  }

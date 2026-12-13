@@ -732,3 +732,8 @@
 .fullscreen-mode #screen [data-department="MED"] .staff-line>.doctor[data-person="พัทธมน"]{height:100%;max-height:clamp(48px,24vh,340px);width:clamp(48px,24vh,340px);min-height:0;min-width:0;padding:0;font-size:0!important;background:center/contain no-repeat url("assets/avatar-ff1-768.webp")}
 .fullscreen-mode #screen [data-department="MED"] .staff-line:has(>.doctor[data-person="เดชตระการ"]){height:clamp(48px,24vh,340px);min-height:0;max-height:100%;flex:1 1 auto;flex-wrap:nowrap}
 .fullscreen-mode #screen [data-department="MED"] .staff-line>.doctor[data-person="เดชตระการ"]{height:100%;max-height:clamp(48px,24vh,340px);width:clamp(48px,24vh,340px);min-height:0;min-width:0;padding:0;font-size:0!important;background:center/contain no-repeat url("assets/avatar-895-768.webp")}
+
+.fullscreen-mode #screen [data-department] .staff-line>.doctor.daily-face{background-image:var(--portrait)!important;background-size:contain;background-position:center;background-repeat:no-repeat;font-size:0!important;padding:0;min-height:0;min-width:0}
+.fullscreen-mode #screen :is([data-department="SURG"],[data-department="ORTHO"],[data-department="PED"]) .staff-line:has(>.daily-face){flex:1 1 auto;min-height:0;height:100%;max-height:24vh;width:100%;flex-wrap:nowrap}
+.fullscreen-mode #screen .staff-line>.doctor.daily-face:is([data-person="ศุภฤกษ์"],[data-person="นาถชนก"],[data-person="อภิชา"]){height:100%;width:100%;flex:1 1 auto}
+.fullscreen-mode #screen .staff-line>.daily-face~.first-call{flex:none}
