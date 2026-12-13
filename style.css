@@ -730,3 +730,5 @@
 
 .fullscreen-mode #screen [data-department="MED"] .staff-line:has(>.doctor[data-person="พัทธมน"]){height:clamp(48px,24vh,340px);min-height:0;max-height:100%;flex:1 1 auto;flex-wrap:nowrap}
 .fullscreen-mode #screen [data-department="MED"] .staff-line>.doctor[data-person="พัทธมน"]{height:100%;max-height:clamp(48px,24vh,340px);width:clamp(48px,24vh,340px);min-height:0;min-width:0;padding:0;font-size:0!important;background:center/contain no-repeat url("assets/avatar-ff1-768.webp")}
+.fullscreen-mode #screen [data-department="MED"] .staff-line:has(>.doctor[data-person="เดชตระการ"]){height:clamp(48px,24vh,340px);min-height:0;max-height:100%;flex:1 1 auto;flex-wrap:nowrap}
+.fullscreen-mode #screen [data-department="MED"] .staff-line>.doctor[data-person="เดชตระการ"]{height:100%;max-height:clamp(48px,24vh,340px);width:clamp(48px,24vh,340px);min-height:0;min-width:0;padding:0;font-size:0!important;background:center/contain no-repeat url("assets/avatar-895-768.webp")}
