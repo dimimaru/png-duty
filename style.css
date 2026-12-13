@@ -617,3 +617,20 @@
  .fullscreen-mode .monitor-column .holiday-consult-cell .role{font-size:9px}
  .fullscreen-mode .monitor-column .holiday-consult-cell .staff-line>.first-call{font-size:9px;padding:1px 2px}
 }
+
+.dept-buttons{position:relative;display:flex;gap:4px;overflow-x:auto;padding:2px 0 7px}
+.dept-buttons button{flex:1 0 auto;background:#eaf1f6;color:#245472;border:0;border-radius:8px;padding:8px 6px;font-weight:600;font-size:clamp(11px,.85vw,15px);white-space:nowrap;cursor:pointer}
+.dept-buttons button[aria-pressed=true]{background:#145a86;color:white}
+#screen [aria-current=date]{outline:2px solid #df2438;outline-offset:-2px;border-radius:8px;padding:3px}
+.fullscreen-mode #screen:has(.calendar){overflow:auto;min-height:0}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;min-width:770px}
+.calendar>b{text-align:center;background:#e6eff6;color:#244968;font-size:12px;padding:3px;border-radius:6px}
+.calendar>[data-date]:nth-child(8){grid-column-start:var(--start)}
+.calendar>[data-date]{display:flex;flex-direction:column;border-radius:8px;background:white;border:1px solid #dae5ee;padding:3px;margin:0;min-width:0;gap:2px}
+.calendar .month-day{min-height:19px}
+.calendar [data-label]{display:flex;flex-direction:column;gap:1px}
+.calendar [data-label]::before{content:attr(data-label);color:#526779;font-size:10px;text-align:center;line-height:1.25}
+.calendar .assignment{min-height:21px;padding:2px}
+.calendar .staff-line{flex-wrap:wrap;justify-content:center}
+.calendar .staff-line .doctor,.calendar .first-call .intern-name{font-size:clamp(11px,.85vw,15px);white-space:normal;overflow-wrap:anywhere}
+.calendar .activity{white-space:normal;overflow-wrap:anywhere}

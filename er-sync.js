@@ -40,10 +40,11 @@ export function overlayER(sheetData,feed,config){
   const erNames=shift.doctor?[givenName(shift.doctor.name)].filter(Boolean):[];
   const sheetRows=sheetEntries.filter(e=>e.date===day.date&&e.dept==='ER'&&e.key===shift.slot);
   const sheetNames=sheetRows.flatMap(e=>(e.names||[]).flatMap(normalize));
-  const matches=erNames.length===sheetNames.length&&erNames.every((n,i)=>n===sheetNames[i]);
+  const pair=sheetRows.flatMap(e=>e.names||[]).map(normalize).find(names=>names.length>1&&names[0]===erNames[0]);
+  const matches=(pair&&pair.length===sheetNames.length)||erNames.length===sheetNames.length&&erNames.every((n,i)=>n===sheetNames[i]);
   comparisons[day.date+'|'+shift.slot]={erNames,sheetNames,different:erNames.length>0&&sheetNames.length>0&&!matches,sheetAvailable:sheetNames.length>0,revision:feed.revision,erUpdatedAt:feed.updatedAt,sheetSyncedAt:sheetData.syncedAt};
   if(!erNames.length&&sheetNames.length){replacement.push(...sheetRows);continue;}
-  replacement.push({date:day.date,dept:'ER',key:shift.slot,role:'ER '+({morning:'เช้า',evening:'บ่าย',night:'ดึก'}[shift.slot]),names:erNames,source:'ER-duty',doctorId:shift.doctor?.id||null,doctorRole:shift.doctor?.role||null});
+  replacement.push({date:day.date,dept:'ER',key:shift.slot,role:'ER '+({morning:'เช้า',evening:'บ่าย',night:'ดึก'}[shift.slot]),names:pair?[pair.join('/')]:erNames,source:'ER-duty',doctorId:shift.doctor?.id||null,doctorRole:shift.doctor?.role||null});
  }
  return {...sheetData,sheetEntries,entries:[...sheetEntries.filter(e=>!(e.dept==='ER'&&e.date.startsWith(config.month+'-'))),...replacement],erFeed:feed,erComparisons:comparisons};
 }
