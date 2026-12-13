@@ -511,6 +511,11 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'ชรินทร์':['NEURO','0fee-0','0fee-1','0fee-2'],
+ 'พีรวิชญ์':['MED','a5eb-0','a5eb-1','a5eb-2'],
+ 'เล็ก':['PED','3e7b-0','3e7b-1','3e7b-2'],
+ 'ศุภกาญจน์':[null,'1c46-0','1c46-1','1c46-2'],
+ 'ณัฐพร':[null,'99f7-0','99f7-1','99f7-2'],
  'อธิภัทร':[null,'394c-0','394c-1','394c-2'],
  'ชัชมานันทน์':[null,'7ecc-0','7ecc-1','7ecc-2'],
  'สุพิศ':[null,'edbc-0','edbc-1','edbc-2'],
@@ -543,7 +548,7 @@ function showFaces(date){
   const name=el.dataset.person, row=dutyFaces[name];
   if(!row||row[0]&&el.closest('[data-department]').dataset.department!==row[0])continue;
   el.classList.add('daily-face');
-  if(!row[0]||name==="พฤตินาถ"||name==="ฐัชญา")el.classList.add('chibi-staff');
+  if(!row[0]||["ชรินทร์","พีรวิชญ์","เล็ก"].includes(name)||name==="พฤตินาถ"||name==="ฐัชญา")el.classList.add('chibi-staff');
   el.style.setProperty('--portrait','url("./assets/'+row[1+dailyFace(name,date)]+'.webp")');
  }
 }
