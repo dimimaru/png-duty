@@ -503,6 +503,7 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'ชัชมานันทน์':[null,'7ecc-0','7ecc-1','7ecc-2'],
  'สุพิศ':[null,'edbc-0','edbc-1','edbc-2'],
  'วชิรวิทย์':[null,'ef09-0','ef09-1','ef09-2'],
  'ฐัชญา':['MAXILO','7b56-0','7b56-1','7b56-2'],
