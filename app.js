@@ -503,6 +503,7 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'พฤตินาถ':['MED','5b4f-0','5b4f-1','5b4f-2'],
  'ธีวินท์':[null,'2f54-0','2f54-1','2f54-2'],
  'นิธิพร':[null,'c76a-0','c76a-1','c76a-2'],
  'ปริชญะ':[null,'481b-0','481b-1','481b-2'],
@@ -526,7 +527,7 @@ function showFaces(date){
   const name=el.dataset.person, row=dutyFaces[name];
   if(!row||row[0]&&el.closest('[data-department]').dataset.department!==row[0])continue;
   el.classList.add('daily-face');
-  if(!row[0])el.classList.add('chibi-staff');
+  if(!row[0]||name==="พฤตินาถ")el.classList.add('chibi-staff');
   el.style.setProperty('--portrait','url("./assets/'+row[1+dailyFace(name,date)]+'.webp")');
  }
 }
