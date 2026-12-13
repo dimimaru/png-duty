@@ -424,11 +424,19 @@ function scheduleMonitorFit(){
  monitorFitFrame=requestAnimationFrame(()=>{monitorFitFrame=0;fitMonitorNames();});
 }
 function fitMonitorNames(){
- if(!$('app').classList.contains('fullscreen-mode')||tab!=='duty'||window.matchMedia?.('(orientation: landscape)').matches===false)return;
+ if(!$('app').classList.contains('fullscreen-mode')||tab!=='duty' )return;
+ for(const doctor of $('screen').querySelectorAll('[data-department="MED"] .monitor-large-out .staff-line>.doctor')){
+  doctor.classList.toggle('med-portrait',getComputedStyle(doctor).backgroundImage!=='none');
+ }
+ if(window.matchMedia?.('(orientation: landscape)').matches===false)return;
  for(const cell of $('screen').querySelectorAll('.assignment')){
   const name=cell.querySelector('.staff-line>.doctor');
   if(!name)continue;
   name.style.fontSize='';
+  if(name.classList.contains('med-portrait')){
+   cell.querySelectorAll('.first-call').forEach(el=>el.style.fontSize='');
+   continue;
+  }
   const trainees=[...cell.querySelectorAll('.first-call')];
   trainees.forEach(n=>n.style.fontSize='');
   let size=parseFloat(getComputedStyle(name).fontSize);
