@@ -525,6 +525,8 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'กชนิภา':[null,'kn14-0','kn14-0','kn14-0'],
+ 'ณภัทร':[null,'kn14-1','kn14-1','kn14-1'],
  'ชนิกา':['PSY','pc14-0','pc14-0','pc14-0'],
  'ยุพาพร':['ANES','yp14','pc14-1'],
  'ชลธิชา':[null,'df14-0','df14-0','df14-0'],
