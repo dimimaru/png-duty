@@ -511,6 +511,8 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'มนตรี':[null,'87c0-0','87c0-1','87c0-2'],
+ 'อักษราภัค':[null,'87c0-3','87c0-4','87c0-5'],
  'สุทธิเกียรติ':[null,'4c71-0','4c71-1','4c71-2'],
  'ชรินทร์':['NEURO','0fee-0','0fee-1','0fee-2'],
  'พีรวิชญ์':['MED','a5eb-0','a5eb-1','a5eb-2'],
