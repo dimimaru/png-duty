@@ -525,6 +525,7 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'ธารางกูร':[null,'tt14-0','tt14-0','tt14-0'],
  'กชนิภา':[null,'kn14-0','kn14-0','kn14-0'],
  'ณภัทร':[null,'kn14-1','kn14-1','kn14-1'],
  'ชนิกา':['PSY','pc14-0','pc14-0','pc14-0'],
@@ -559,7 +560,7 @@ const dutyFaces={
  'ศุภฤกษ์':['SURG','sx0','1d50','1d51'], 'อภิชา':['ORTHO','62a0','62a1','62a2'], 'นาถชนก':['PED','ef60','ef61','ef62'],
  'กฤษฎา':['ER','avatar-18f-768','39c0','39c1'], 'ปรัชนันท์':['PSY','avatar-b59-768','39c2','39c3'],
  'กฤศญา':['ER','avatar-482-768','8a50','8a51'], 'โชษิตา':['ER','avatar-615-768','8a52','8a53'],
- 'เดชตระการ':['MED','avatar-895-768','1d52','1d53'], 'ธญาณินท์':['MED','avatar-3d9-768','1520','1521'], 'พัทธมน':['MED','avatar-ff1-768','1522','1523']
+ 'เดชตระการ':['MED','avatar-895-768','1d52','1d53'], 'ธญาณินท์':['MED','avatar-3d9-768','1520','1521','tt14-1'], 'พัทธมน':['MED','avatar-ff1-768','1522','1523']
 };
 function dailyFace(name,date){
  const day=Date.parse(date+'T00:00:00Z')/86400000, block=Math.floor(day/3);
@@ -574,7 +575,7 @@ function showFaces(date){
   if(!row||row[0]&&el.closest('[data-department]').dataset.department!==row[0])continue;
   el.classList.add('daily-face');
   if(!row[0]||name==="ชนิกา"||name==="ยุพาพร"||["ชรินทร์","พีรวิชญ์","เล็ก"].includes(name)||name==="พฤตินาถ"||name==="ฐัชญา")el.classList.add('chibi-staff');
-  el.style.setProperty('--portrait','url("./assets/'+row[1+(row.length===3?Math.floor(Date.parse(date+'T00:00:00Z')/86400000)%2:dailyFace(name,date))]+'.webp")');
+  el.style.setProperty('--portrait','url("./assets/'+row[1+(row.length===5?Math.floor(Date.parse(date+"T00:00:00Z")/86400000)%4:row.length===3?Math.floor(Date.parse(date+'T00:00:00Z')/86400000)%2:dailyFace(name,date))]+'.webp")');
  }
 }
 function render(){
