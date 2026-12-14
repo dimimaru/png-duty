@@ -127,7 +127,23 @@ function consultRoles(){
    all.get(e.dept).set(consultRoleId(e),{dept:e.dept,key:e.key,role:e.role});
  return new Map([...all].map(([dept,roles])=>[dept,[...roles.values()]]));
 }
+function rosterTitle(dept,e,fallback){
+ const r=(e.role||'').trim();
+ if(dept==='SURG'&&/^(staff|consult er)$/i.test(r))return '';
+ if(['MED','PED'].includes(dept)&&/^consult 1$/i.test(r))return '';
+ if(dept==='PED'&&/NICU/i.test(r))return 'NICU';
+ if(dept==='PED'&&/PICU|เด็กโต/i.test(r))return 'PICU';
+ if(dept==='PSY')return r.startsWith('เด็ก')?'เด็ก':r.startsWith('ผู้ใหญ่')?'ผู้ใหญ่':'';
+ return roleTitle(e)||(fallback?r:'');
+}
 function filteredOutHtml(date,dept,holiday=false){
+ if(holiday&&['MED','SURG'].includes(dept)){
+  const list=entries(date,dept,'out').filter(roleVisible);
+  const staff=list.filter(e=>!isInternEntry(e)).flatMap(e=>e.names.filter(Boolean).map(raw=>({raw,e})));
+  const trainees=list.filter(isInternEntry).flatMap(e=>e.names.flatMap(parts)).filter(Boolean);
+  if(staff.length)return staff.map(({raw,e},i)=>card(raw,{title:rosterTitle(dept,e,true),companions:i===0?trainees:[]})).join('');
+  return trainees.map(n=>card(n,{intern:true})).join('')||empty();
+ }
  if(!outRoleFilterActive(dept)){
   const a=overnight(date,dept);
   return a.name?card(a.name,{minor:a.minor}):empty();
@@ -136,7 +152,7 @@ function filteredOutHtml(date,dept,holiday=false){
  // Holiday consult cards share one horizontal row: staff first, interns to the right.
  if(holiday)visible.sort((a,b)=>Number(isInternEntry(a))-Number(isInternEntry(b)));
  return visible.flatMap(e=>
-  e.names.map(raw=>card(raw,{title:isInternEntry(e)?'':roleTitle(e)||e.role,intern:isInternEntry(e)}))
+  e.names.map(raw=>card(raw,{title:isInternEntry(e)?'':rosterTitle(dept,e,true),intern:isInternEntry(e)}))
  ).join('')||empty();
 }
 function empty(){return '<div class="empty-cell">—</div>';}
@@ -165,7 +181,7 @@ function morning(date,dept,filterRoles=false){
  if(['FORENSIC','MAXILO'].includes(dept)&&weekday>0&&weekday<6&&!(data.holidays||[]).includes(date)&&data.fixedWeekdayStaff?.[dept])return [{name:data.fixedWeekdayStaff[dept]}];
  let es=entries(date,dept,'in').filter(e=>!isInternEntry(e)&&(!filterRoles||roleVisible(e)));
  if(!es.length&&['SURG','ORTHO','NEURO','URO','ENT','FORENSIC','MAXILO'].includes(dept))es=entries(date,dept,'out').filter(e=>!isInternEntry(e)&&(!filterRoles||roleVisible(e))).slice(0,1);
- return es.flatMap(e=>e.names.map(name=>({name:first(name),title:roleTitle(e)||(filterRoles&&roleFilterActive(dept)?e.role:'')})));
+ return es.flatMap(e=>e.names.map(name=>({name:first(name),title:rosterTitle(dept,e,filterRoles&&roleFilterActive(dept))})));
 }
 function overnight(date,dept){
  const es=entries(date,dept,'out'),staff=es.find(e=>!isInternEntry(e)),trainee=es.find(e=>isInternEntry(e));
@@ -210,7 +226,7 @@ function markErShift(html,key,date){
 }
 function erAssignment(raw,date,key,title='',footer=''){
  const companions=erCompanions(raw,date);
- let html=card(companions.length?first(raw):(key==='morning'?raw:first(raw)),{title,backup:key==='morning'&&!companions.length,companions,footer});
+ let html=card(companions.length?first(raw):(key==='morning'?raw:first(raw)),{title:"",backup:key==='morning'&&!companions.length,companions,footer});
  const comparison=data.erComparisons?.[date+'|'+key];
  if(!comparison?.different)return markErShift(html,key,date);
  const badge='<span class="er-sync-warning" aria-label="ชื่อจากสองแหล่งไม่ตรงกัน">!!</span>';
@@ -255,14 +271,16 @@ function renderDuty(){
  if($('app').classList.contains('fullscreen-mode')){
   const ins=cols.find(c=>c.key==='in'),outs=cols.find(c=>c.key==='out');
   const weight=d=>{
-   if(d==='ER')return 2.25;
+   if(dutyHoliday(viewedDate,data))return d==='ER'?1.08:1;
+   if(['ENT','URO','EYE'].includes(d))return 1.55;
+   if(d==='ER')return 1.85;
 
    if(['SURG','ORTHO'].includes(d))return 1.8;
    const am=morning(ins.date,d,true),pm=overnight(outs.date,d);
-   if(am.length===1&&am[0].name===pm.name&&!am[0].title)return .65;
+   if(am.length===1&&am[0].name===pm.name&&!am[0].title)return 1.3;
    if(d==='MED'&&!dutyHoliday(viewedDate,data))return Math.max(2.6,am.length);
    if(d==='PED'&&!dutyHoliday(viewedDate,data))return 3;
-   return Math.max(1,am.length*1.1);
+   return Math.max(1.25,am.length*1.1);
   };
   const sameStaff=d=>{
    if(roleFilterActive(d))return false;
@@ -548,7 +566,7 @@ const dutyFaces={
  'วชิรวิทย์':[null,'ef09-0','ef09-1','ef09-2'],
  'ฐัชญา':['MAXILO','7b56-0','7b56-1','7b56-2'],
  'วราพงษ์':[null,'33bb-0','33bb-1','33bb-2'],
- 'พิชชา':[null,'8ca4-0','8ca4-1','8ca4-2'],
+ 'พิชชา':[null,'8ca4-0','8ca4-1','8ca4-2','pitcha61'],
  'วราลักษณ์':[null,'863e-0','863e-1','863e-2'],
  'พฤตินาถ':['MED','5b4f-0','5b4f-1','5b4f-2'],
  'ธีวินท์':[null,'2f54-0','2f54-1','2f54-2'],
