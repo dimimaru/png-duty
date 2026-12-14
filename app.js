@@ -22,8 +22,10 @@ const parts=raw=>String(raw??'').split('/').map(canonicalName).filter(Boolean);
 const first=raw=>parts(raw)[0]||'';
 const isInternEntry=e=>/^(?:intern(?:\s|$)|1st call)/i.test(e.role||'');
 let data=makeDemo(),config=getPreference('connection',DEFAULT_CONFIG),tab='duty',viewedDate=bangkokParts().date,selectedMonth=viewedDate.slice(0,7),auto=true,filterOpen=false;
-let excludedConsultRoles=getPreference('consultRolesExcluded',[]);
-if(!Array.isArray(excludedConsultRoles))excludedConsultRoles=[];
+const rolePrefsKey='consult-in-v55';
+let rolePrefs=getPreference(rolePrefsKey,{})||{};
+const subDepts=['MED','PED','PSY'];
+
 let selectedDepts=getPreference('departments',DEPT_ORDER),selectedOpds=getPreference('opds-v4',[...OPD_GROUPS,'DENTAL']),monthDept=getPreference('monthDept','ER'),syncing=false;
 let opdMode='in',orLayout=getPreference('orLayout','day')==='week'?'week':'day',opdOverrides=getPreference('opdHolidayOverrides',[]),holidaySyncTime=getPreference('opdHolidaySyncTime','');
 if(monthDept==='TRANSPORT')monthDept='ER';
@@ -108,8 +110,15 @@ function departmentColors(names){
 function entries(date,dept,key){return index.get(`${date}|${dept}|${key}`)||index.get(`${date.slice(0,7)}|${dept}|${key}`)||[];}
 // Every source subdepartment can be selected, including new PED roles from Sheets.
 const consultRoleId=e=>[e.dept,e.key,e.role].join('|');
-const roleVisible=e=>!excludedConsultRoles.includes(consultRoleId(e));
-const roleFilterActive=dept=>excludedConsultRoles.some(id=>id.startsWith(dept+'|'));
+const legacyRoles=getPreference('consultRolesExcluded',[]);
+const excludedConsultRoles=Array.isArray(legacyRoles)?legacyRoles.filter(id=>!subDepts.some(d=>id.startsWith(d+'|in|'))):[];
+function roleVisible(e){
+ if(e.key!=='in'||!subDepts.includes(e.dept))return !excludedConsultRoles.includes(consultRoleId(e));
+ const saved=rolePrefs[consultRoleId(e)];
+ if(typeof saved==='boolean')return saved;
+ return ({MED:/^(ER\s*\/\s*Refer|ICU|Stroke)/i,PED:/NICU|PICU|เด็กโต/i,PSY:/เด็ก|\bER\b/i})[e.dept].test(e.role);
+}
+const roleFilterActive=dept=>subDepts.includes(dept)||excludedConsultRoles.some(id=>id.startsWith(dept+"|"));
 const outRoleFilterActive=dept=>excludedConsultRoles.some(id=>id.startsWith(dept+'|out|'));
 function consultRoles(){
  const all=new Map(DEPT_ORDER.map(dept=>[dept,new Map()]));
@@ -412,9 +421,14 @@ function renderFilter(){
   $('filter-panel').innerHTML=title+`<div class="filter-options">${all.map(d=>`<label><input class="filter-check" type="checkbox" value="${d}" ${selected.includes(d)?'checked':''}>${esc(OPD_LABELS[d]||d)}</label>`).join('')}</div>`;
   return;
  }
- $('filter-panel').innerHTML=title+'<div class="consult-filter-list">'+all.map(dept=>
+ const groups=consultRoles();
+ const subs='<section class="sub-consult"><header>แผนกย่อยในเวลา <button id="sub-reset">คืนค่าเริ่มต้น</button></header>'+subDepts.map(dept=>{
+ const options=groups.get(dept).filter(e=>e.key==='in');
+ return '<fieldset><legend>'+(dept==='PSY'?'Psychi':dept)+'</legend>'+options.map(e=>'<label><input type="checkbox" class="sub-check" value="'+esc(consultRoleId(e))+'" '+(roleVisible(e)?'checked':'')+'>'+esc(roleTitle(e)||e.role)+'</label>').join('')+(options.length?'':'ยังไม่มีข้อมูลในเวลา')+'</fieldset>';
+ }).join('')+'</section>';
+ $('filter-panel').innerHTML=title.replace('เลือกทั้งหมด','ทุกแผนกหลัก')+'<div class="consult-filter-list">'+all.map(dept=>
   `<label><input class="filter-check" type="checkbox" value="${dept}" ${selected.includes(dept)?'checked':''}><span>${esc(DEPT_LABELS[dept]||dept)}</span></label>`
- ).join('')+'</div>';
+ ).join('')+subs+'</div>';
  $('filter-panel').querySelector('.consult-filter-list').scrollTop=filterScroll;
 }
 
@@ -642,8 +656,10 @@ function init(){
  $('today-btn').onclick=()=>{if(tab==='month')selectedMonth=bangkokParts().date.slice(0,7);else{auto=true;viewedDate=bangkokParts().date;}render();};
  $('refresh-btn').onclick=sync;$('filter-btn').onclick=()=>{filterOpen=!filterOpen;renderFilter();};
  $('filter-panel').onchange=e=>{
+ if(e.target.matches('.sub-check')){rolePrefs[e.target.value]=e.target.checked;setPreference(rolePrefsKey,rolePrefs);render();return;}
  if(!e.target.matches('.filter-check'))return;const opd=tab==='opd';let list=opd?selectedOpds:selectedDepts;list=e.target.checked?[...new Set([...list,e.target.value])]:list.filter(x=>x!==e.target.value);if(opd)selectedOpds=list;else selectedDepts=list;setPreference(opd?'opds-v4':'departments',list);render();};
  $('filter-panel').onclick=e=>{
+ if(e.target.id==='sub-reset'){rolePrefs={};setPreference(rolePrefsKey,rolePrefs);render();return;}
  if(e.target.id==='filter-done'){filterOpen=false;renderFilter();return;}
  if(e.target.id!=='select-all')return;
  if(tab==='opd')selectedOpds=[...new Set([...OPD_GROUPS,'DENTAL'])];
