@@ -239,12 +239,27 @@ function transportRow(cols){
  const cells=cols.map(c=>{const h=entries(c.date,'TRANSPORT',c.key).filter(roleVisible).flatMap(e=>e.names).map(n=>card(first(n))).join('')||empty();return `<div class="duty-cell transport-${c.key==='in'?'morning':'evening'}${c.preview?' upcoming-in-shift':''}" data-duty-slot="${c.key}">${c.key==='out'?`<div class="er-split">${h}<div class="night-blank"></div></div>`:h}</div>`;}).join('');
  return `<div class="matrix-row" data-department="TRANSPORT"><button class="dept-tag" data-dept="TRANSPORT">${departmentLabel('TRANSPORT')}</button><div class="dept-grid transport-grid">${cells}</div></div>`;
 }
+// The panel snapshot already selects the duty date (including 00:00–07:59).
+// Render only the out-of-hours source. Shared daytime cards may lack a slot attribute.
+function panelAfterHoursRow(d,date){
+ const holiday=dutyHoliday(date,data);
+ let body;
+ if(d==='ER'){
+  body=['evening','night'].map(key=>erVisibleNames(date,key)
+    .map(n=>erAssignment(n,date,key,key==='evening'?'ER บ่าย':'ER ดึก')).join('')||empty()).join('');
+ }else if(d==='TRANSPORT'){
+  return transportRow([{key:'out',date}]);
+ }else{
+  body=filteredOutHtml(date,d,holiday);
+ }
+ return `<div class="matrix-row" data-department="${d}"><button class="dept-tag" data-dept="${d}">${departmentLabel(d)}</button><div class="dept-grid"><div class="duty-cell" style="grid-column:1 / -1" data-duty-slot="out">${body}</div></div></div>`;
+}
 function renderDuty(){
  const cols=dayColumns(),order=DEPT_ORDER.filter(d=>!['ER','TRANSPORT'].includes(d)).concat(['ER','TRANSPORT']);
  const visible=order.filter(d=>selectedDepts.includes(d));
  const heading=`<div class="grid-head"><span>แผนก</span>${dutyHoliday(viewedDate,data)?'<strong class="holiday-heading">นอกเวลาวันหยุด</strong>':cols.map(c=>`<strong class="${c.preview?'upcoming-in-shift':''}">${c.label}</strong>`).join('')}</div>`;
  const rows=list=>list.map(d=>{
-  const html=d==='ER'?erRow(cols):d==='TRANSPORT'?transportRow(cols):departmentRow(d,cols);
+  const html=espDisplay&&displaySlot==='pm'?panelAfterHoursRow(d,displayDate):d==='ER'?erRow(cols):d==='TRANSPORT'?transportRow(cols):departmentRow(d,cols);
   // Stripe departments by their visible order, including filtered and fullscreen layouts.
   const stripe=visible.indexOf(d)%2===0?'dept-row-white':'dept-row-gray';
   return html.replace('class="matrix-row', 'class="matrix-row '+stripe);
