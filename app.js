@@ -140,7 +140,7 @@ function rosterTitle(dept,e,fallback){
 }
 function filteredOutHtml(date,dept,holiday=false){
  if(dept==='SURG'||(dept==='MED'&&(holiday||outRoleFilterActive(dept)))){
-  const list=entries(date,dept,'out').filter(roleVisible);
+  const list=entries(date,dept,'out').filter(e=>roleVisible(e)&&!(dept==='MED'&&holiday&&/^consult\s*2$/i.test((e.role||'').trim())));
   const staff=list.filter(e=>!isInternEntry(e)).flatMap(e=>e.names.filter(Boolean).map(raw=>({raw,e})));
   const trainees=list.filter(isInternEntry).flatMap(e=>e.names.flatMap(parts)).filter(Boolean);
   if(staff.length)return staff.map(({raw,e},i)=>card(raw,{title:rosterTitle(dept,e,true),companions:i===0?trainees:[]})).join('');
@@ -186,7 +186,7 @@ function morning(date,dept,filterRoles=false){
  return es.flatMap(e=>e.names.map(name=>({name:first(name),title:rosterTitle(dept,e,filterRoles&&roleFilterActive(dept))})));
 }
 function overnight(date,dept){
- const es=entries(date,dept,'out'),staff=es.find(e=>!isInternEntry(e)),trainee=es.find(e=>isInternEntry(e));
+ const es=entries(date,dept,'out').filter(e=>!(dept==='MED'&&dutyHoliday(date,data)&&/^consult\s*2$/i.test((e.role||'').trim()))),staff=es.find(e=>!isInternEntry(e)),trainee=es.find(e=>isInternEntry(e));
  const raw=first(staff?.names?.[0]);return {name:dept==='FORENSIC'?(raw==='อักษราภัค'?raw:'มนตรี'):raw||(dept==='NEURO'?'วชิระภูเก็ต':dept==='MAXILO'?'emer วชิระฯ':''),minor:trainee?.names?.[0]||''};
 }
 function dayAssignments(date,dept){return morning(date,dept).map(a=>card(a.name,a)).join('')||empty();}
@@ -199,6 +199,8 @@ function departmentLabel(dept){
 function departmentRow(dept,cols){
  if(dutyHoliday(viewedDate,data))return `<div class="matrix-row" data-department="${dept}"><button class="dept-tag" data-dept="${dept}">${departmentLabel(dept)}</button><div class="dept-grid"><div class="shared-cell holiday-consult-cell${['MED','PED','OB-GYN','PSY'].includes(dept)?' monitor-large-out':''}">${filteredOutHtml(viewedDate,dept,true)}</div></div></div>`;
  const ins=cols.find(c=>c.key==='in'),outs=cols.find(c=>c.key==='out'),am=morning(ins.date,dept,true),pm=overnight(outs.date,dept);
+ // Sx shares the same daily Consult ER staff and intern source across shifts. During overnight handover use the active out-of-hours date.
+ if(dept==='SURG')return `<div class="matrix-row monitor-compact" data-department="${dept}"><button class="dept-tag" data-dept="${dept}">${departmentLabel(dept)}</button><div class="dept-grid"><div class="shared-cell sx-shared-cell">${filteredOutHtml(outs.date,dept)}</div></div></div>`;
  const richMonitor=$('app').classList.contains('fullscreen-mode')&&['MED','PED','OB-GYN','PSY'].includes(dept);
  const match=dept!=='SURG'&&!roleFilterActive(dept)&&!richMonitor&&ins.date===outs.date?am.findIndex(a=>a.name&&a.name===pm.name&&!a.phone):-1,remaining=am.filter((_,i)=>i!==match);
  const monitor=$('app').classList.contains('fullscreen-mode'),stackedIn=monitor&&['MED','PED'].includes(dept);
