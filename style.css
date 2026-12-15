@@ -772,3 +772,16 @@
  flex:0 0 auto;white-space:nowrap;margin:0;padding:1px 3px;font-size:clamp(9px,.8vw,13px)!important;line-height:1.2
 }
 #screen [data-department="MED"] .first-call .intern-name{font-size:inherit;white-space:nowrap}
+
+/* Keep staff portraits visible beside the intern badge, including MED holiday rows. */
+.fullscreen-mode #screen [data-department="MED"] .assignment:has(.staff-line>.daily-face):has(.first-call){min-height:0;overflow:hidden}
+.fullscreen-mode #screen [data-department="MED"] .assignment .staff-line:has(>.daily-face):has(>.first-call){flex:1 1 0%;align-items:stretch;width:100%;height:100%;min-height:0;max-height:none;overflow:hidden}
+.fullscreen-mode #screen [data-department="MED"] .assignment .staff-line:has(>.first-call)>.doctor.daily-face{display:flex;flex:1 1 0%;width:0;height:100%;min-width:0;min-height:0;max-width:none;max-height:none;align-self:stretch;background-size:contain;background-position:center}
+.fullscreen-mode #screen [data-department="MED"] .assignment .staff-line:has(>.first-call)>.doctor.daily-face.named-face::before{height:100%;min-height:0;max-width:45%}
+.fullscreen-mode #screen [data-department="MED"] .staff-line:has(>.daily-face)>.first-call{align-self:center;flex:0 1 auto;min-width:0;max-width:48%;overflow:hidden;text-overflow:ellipsis}
+#screen [data-department="SURG"] .sx-shared-cell .staff-line{flex-flow:row nowrap;align-items:center;min-width:0;width:100%;gap:4px}
+#screen [data-department="SURG"] .sx-shared-cell .staff-line>.first-call{flex:0 1 auto;white-space:nowrap;min-width:0;max-width:48%}
+#screen [data-department="SURG"] .sx-shared-cell:has(>.assignment:nth-child(2)){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.fullscreen-mode #screen [data-department="SURG"] .sx-shared-cell .staff-line:has(>.daily-face){flex:1 1 0%;height:100%;min-height:0;max-height:none;align-items:stretch}
+.fullscreen-mode #screen [data-department="SURG"] .sx-shared-cell .staff-line>.daily-face{flex:1 1 0%;height:100%;width:0;min-width:0;max-height:none}
+.fullscreen-mode #screen [data-department="SURG"] .sx-shared-cell .staff-line>.first-call{align-self:center}
