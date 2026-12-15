@@ -113,6 +113,7 @@ const consultRoleId=e=>[e.dept,e.key,e.role].join('|');
 const legacyRoles=getPreference('consultRolesExcluded',[]);
 const excludedConsultRoles=Array.isArray(legacyRoles)?legacyRoles.filter(id=>!subDepts.some(d=>id.startsWith(d+'|in|'))):[];
 function roleVisible(e){
+ if(consultRoleId(e)==='SURG|out|Consult IPD')return rolePrefs[consultRoleId(e)]===true;
  if(e.key!=='in'||!subDepts.includes(e.dept))return !excludedConsultRoles.includes(consultRoleId(e));
  const saved=rolePrefs[consultRoleId(e)];
  if(typeof saved==='boolean')return saved;
@@ -128,6 +129,7 @@ function consultRoles(){
  return new Map([...all].map(([dept,roles])=>[dept,[...roles.values()]]));
 }
 function rosterTitle(dept,e,fallback){
+ if(dept==='OB-GYN'&&/^(Consult )?(Gyne|GYN|OB)$/i.test(e.role))return /OB$/i.test(e.role)?'OB':'GYN';
  const r=(e.role||'').trim();
  if(dept==='SURG'&&/^(staff|consult er)$/i.test(r))return '';
  if(['MED','PED'].includes(dept)&&/^consult 1$/i.test(r))return '';
@@ -137,7 +139,7 @@ function rosterTitle(dept,e,fallback){
  return roleTitle(e)||(fallback?r:'');
 }
 function filteredOutHtml(date,dept,holiday=false){
- if(holiday&&['MED','SURG'].includes(dept)){
+ if(dept==='SURG'||(dept==='MED'&&(holiday||outRoleFilterActive(dept)))){
   const list=entries(date,dept,'out').filter(roleVisible);
   const staff=list.filter(e=>!isInternEntry(e)).flatMap(e=>e.names.filter(Boolean).map(raw=>({raw,e})));
   const trainees=list.filter(isInternEntry).flatMap(e=>e.names.flatMap(parts)).filter(Boolean);
@@ -191,14 +193,14 @@ function dayAssignments(date,dept){return morning(date,dept).map(a=>card(a.name,
 function dayColumns(){return $('app').classList.contains('fullscreen-mode')?fullscreenColumns(viewedDate,auto,dutyHoliday(viewedDate,data)):dailyColumns(viewedDate,auto).regular;}
 function departmentLabel(dept){
  const labels={SURG:'Sx',NEURO:'NeuSx',MAXILO:'Max',FORENSIC:'ชันสูตร',TRANSPORT:'OPD\nนอกเวลา'};
- const label=dept==='OB-GYN'?'OB\nGYN':labels[dept]||DEPT_LABELS[dept]||dept;
+ const label=dept==='OB-GYN'?'OB GYN':labels[dept]||DEPT_LABELS[dept]||dept;
  return `<span class="dept-label-text">${label.split('\n').map(esc).join('<br>')}</span>`;
 }
 function departmentRow(dept,cols){
  if(dutyHoliday(viewedDate,data))return `<div class="matrix-row" data-department="${dept}"><button class="dept-tag" data-dept="${dept}">${departmentLabel(dept)}</button><div class="dept-grid"><div class="shared-cell holiday-consult-cell${['MED','PED','OB-GYN','PSY'].includes(dept)?' monitor-large-out':''}">${filteredOutHtml(viewedDate,dept,true)}</div></div></div>`;
  const ins=cols.find(c=>c.key==='in'),outs=cols.find(c=>c.key==='out'),am=morning(ins.date,dept,true),pm=overnight(outs.date,dept);
  const richMonitor=$('app').classList.contains('fullscreen-mode')&&['MED','PED','OB-GYN','PSY'].includes(dept);
- const match=!roleFilterActive(dept)&&!richMonitor&&ins.date===outs.date?am.findIndex(a=>a.name&&a.name===pm.name&&!a.phone):-1,remaining=am.filter((_,i)=>i!==match);
+ const match=dept!=='SURG'&&!roleFilterActive(dept)&&!richMonitor&&ins.date===outs.date?am.findIndex(a=>a.name&&a.name===pm.name&&!a.phone):-1,remaining=am.filter((_,i)=>i!==match);
  const monitor=$('app').classList.contains('fullscreen-mode'),stackedIn=monitor&&['MED','PED'].includes(dept);
  const inHtml=stackedIn?`<div class="monitor-in-stack${dept==='MED'?' monitor-med-grid':''}" style="--in-cols:${dept==='MED'?1:Math.max(1,Math.ceil(remaining.length/3))};--in-rows:${dept==='MED'?Math.max(1,remaining.length):Math.max(1,Math.min(3,remaining.length))}">${remaining.map(a=>card(a.name,a)).join('')||empty()}</div>`:remaining.map(a=>card(a.name,a)).join('')||empty(),outHtml=filteredOutHtml(outs.date,dept);
  const shared=match>=0?`<div class="shared-cell${am[match].title?' with-shared-role':''}">${am[match].title?`<span class="shared-role" style="left:${cols[0].key==='in'?'0':'50%'}">${esc(am[match].title)}</span>`:''}${card(pm.name,{minor:pm.minor})}</div>`:'';
@@ -283,7 +285,7 @@ function renderDuty(){
    return Math.max(1.25,am.length*1.1);
   };
   const sameStaff=d=>{
-   if(roleFilterActive(d))return false;
+   if(d==='SURG'&&rolePrefs['SURG|out|Consult IPD'])return false; if(roleFilterActive(d))return false;
    const am=morning(ins.date,d,true),pm=overnight(outs.date,d);
    return ins.date===outs.date&&am.length===1&&!!pm.name&&am[0].name===pm.name;
   };
@@ -440,10 +442,10 @@ function renderFilter(){
   return;
  }
  const groups=consultRoles();
- const subs='<section class="sub-consult"><header>แผนกย่อยในเวลา <button id="sub-reset">คืนค่าเริ่มต้น</button></header>'+subDepts.map(dept=>{
+ const subs='<section class="sub-consult"><header>แผนกย่อย <button id="sub-reset">คืนค่าเริ่มต้น</button></header>'+subDepts.map(dept=>{
  const options=groups.get(dept).filter(e=>e.key==='in');
  return '<fieldset><legend>'+(dept==='PSY'?'Psychi':dept)+'</legend>'+options.map(e=>'<label><input type="checkbox" class="sub-check" value="'+esc(consultRoleId(e))+'" '+(roleVisible(e)?'checked':'')+'>'+esc(roleTitle(e)||e.role)+'</label>').join('')+(options.length?'':'ยังไม่มีข้อมูลในเวลา')+'</fieldset>';
- }).join('')+'</section>';
+ }).join('')+`<fieldset><legend>Sx นอกเวลา</legend><label><input type="checkbox" class="sub-check" value="SURG|out|Consult IPD" ${rolePrefs['SURG|out|Consult IPD']?'checked':''}>Consult IPD</label></fieldset></section>`;
  $('filter-panel').innerHTML=title.replace('เลือกทั้งหมด','ทุกแผนกหลัก')+'<div class="consult-filter-list">'+all.map(dept=>
   `<label><input class="filter-check" type="checkbox" value="${dept}" ${selected.includes(dept)?'checked':''}><span>${esc(DEPT_LABELS[dept]||dept)}</span></label>`
  ).join('')+subs+'</div>';

@@ -759,3 +759,16 @@
 .sub-consult fieldset{min-width:0;border:1px solid #bdd4e4;border-radius:12px;margin:0;padding:7px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px}
 .sub-consult legend{font-weight:700;color:#145a86}
 .consult-filter-list .sub-consult label{padding:7px 10px;min-height:36px;flex:auto}
+
+#screen .matrix-row:is([data-department="OB-GYN"],[data-department="PED"],[data-department="PSY"]) .assignment>.role{
+ white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all;flex:none!important;max-width:none!important
+}
+#screen [data-department="OB-GYN"] .dept-label-text{white-space:nowrap;font-size:min(.88em,2.3vw)}
+#screen [data-department="MED"] .assignment .staff-line:has(>.first-call){
+ display:flex;flex-flow:row nowrap!important;align-items:center;min-width:0;gap:3px
+}
+#screen [data-department="MED"] .assignment .staff-line:has(>.first-call)>.doctor{min-width:0;flex:1 1 auto;max-width:100%}
+#screen [data-department="MED"] .assignment .staff-line>.first-call{
+ flex:0 0 auto;white-space:nowrap;margin:0;padding:1px 3px;font-size:clamp(9px,.8vw,13px)!important;line-height:1.2
+}
+#screen [data-department="MED"] .first-call .intern-name{font-size:inherit;white-space:nowrap}
