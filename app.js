@@ -266,11 +266,15 @@ function renderDuty(){
  const cols=dayColumns(),order=DEPT_ORDER.filter(d=>!['ER','TRANSPORT'].includes(d)).concat(['ER']);
  const visible=order.filter(d=>selectedDepts.includes(d));
  const heading=`<div class="grid-head"><span>แผนก</span>${dutyHoliday(viewedDate,data)?'<strong class="holiday-heading">นอกเวลาวันหยุด</strong>':cols.map(c=>`<strong class="${c.preview?'upcoming-in-shift':''}">${c.label}</strong>`).join('')}</div>`;
+ const rowCache=new Map();
  const rows=list=>list.map(d=>{
+  if(rowCache.has(d))return rowCache.get(d);
   const html=d==='ER'?erRow(cols):departmentRow(d,cols);
   // Stripe departments by their visible order, including filtered and fullscreen layouts.
   const stripe=visible.indexOf(d)%2===0?'dept-row-white':'dept-row-gray';
-  return html.replace('class="matrix-row', 'class="matrix-row '+stripe);
+  const row=html.replace('class="matrix-row', 'class="matrix-row '+stripe);
+  rowCache.set(d,row);
+  return row;
  }).join('');
  if($('app').classList.contains('fullscreen-mode')){
   const ins=cols.find(c=>c.key==='in'),outs=cols.find(c=>c.key==='out');
@@ -295,15 +299,34 @@ function renderDuty(){
   for(const d of visible){
    if(consumed.has(d))continue;
    const pair=d==='SURG'?['SURG','ORTHO']:d==='ENT'&&sameStaff('URO')?['ENT','URO']:null;
-   if(pair&&pair.every(p=>visible.includes(p))&&(d==='ENT'?sameStaff('URO'):pair.every(p=>sameStaff(p)))){units.push({depts:pair,small:true});pair.forEach(p=>consumed.add(p));}
+   if(pair&&pair.every(p=>visible.includes(p)&&!consumed.has(p))&&(d==='ENT'?sameStaff('URO'):pair.every(p=>sameStaff(p)))){units.push({depts:pair,small:true});pair.forEach(p=>consumed.add(p));}
    else {units.push({depts:[d],small:d==='URO'&&sameStaff(d)});consumed.add(d);}
   }
+  // Keep the two duty cards on separate rows without changing any assignment.
+
+  const hasPerson=(unit,name)=>unit.depts.some(d=>rows([d]).includes('data-person="'+name+'"'));
+  const firstCard=units.find(u=>hasPerson(u,'วราลักษณ์'));
+  const secondCard=units.find(u=>hasPerson(u,'อธิภัทร'));
+  if(firstCard && firstCard===secondCard && firstCard.depts.length===2){
+   const eye=units.find(u=>u.depts.length===1&&u.depts[0]==='EYE');
+   const [left,right]=firstCard.depts;
+   if(eye && sameStaff('EYE')){
+    firstCard.depts=[left,'EYE'];
+    eye.depts=[right];
+    eye.small=false;
+   }else{
+    units.splice(units.indexOf(firstCard),1,{depts:[left]},{depts:[right]});
+   }
+  }
+  const separateRows=units.filter(u=>hasPerson(u,'วราลักษณ์')||hasPerson(u,'อธิภัทร'));
   // Allocate the whole screen by relative workload, not fixed minimum pixels.
   const unitWeight=u=>Math.max(...u.depts.map(weight));
   const total=units.reduce((n,u)=>n+unitWeight(u),0);
   let split=1,best=Infinity,sum=0;
-  for(let i=1;i<units.length;i++){sum+=unitWeight(units[i-1]);const difference=Math.abs(total-2*sum);if(difference<best){best=difference;split=i;}}
-  const groups=units.length>1?[units.slice(0,split),units.slice(split)]:[units];
+  for(let i=1;i<units.length;i++){sum+=unitWeight(units[i-1]);if(separateRows.length===2 && units.indexOf(separateRows[0])<i && units.indexOf(separateRows[1])>=i && units.length>2)continue;
+   const difference=Math.abs(total-2*sum);if(difference<best){best=difference;split=i;}}
+  if(units.length===2&&separateRows.length===2)split=2;
+  const groups=split<units.length?[units.slice(0,split),units.slice(split)]:[units];
   const unitHtml=u=>u.small?`<div class="monitor-pair">${rows(u.depts)}</div>`:rows(u.depts);
   return `<div class="monitor-grid${dutyHoliday(viewedDate,data)?'':' weekday-monitor'}">${groups.map(group=>`<section class="monitor-column" style="grid-template-rows:${group.map(u=>`minmax(0,${unitWeight(u)}fr)`).join(' ')}">${group.map(unitHtml).join('')}</section>`).join('')}</div>`;
  }
@@ -562,7 +585,7 @@ const dutyFaces={
  'ชรินทร์':['NEURO','charin15-0','charin15-1','charin15-2','charin15-3'],
  'พีรวิชญ์':['MED','a5eb-0','a5eb-1','a5eb-2'],
  'เล็ก':['PED','lekpolo-0','lekpolo-1','lekpolo-2'],
- 'ศุภกาญจน์':[null,'1c46-0','1c46-1','1c46-2'],
+ 'ศุภกาญจน์':[null,'f24c-0','f24c-1','f24c-2'],
  'ณัฐพร':[null,'99f7-0','99f7-1','99f7-2'],
  'อธิภัทร':[null,'394c-0','394c-1','394c-2'],
  'ชัชมานันทน์':[null,'7ecc-0','7ecc-1','7ecc-2'],
