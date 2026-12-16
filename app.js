@@ -570,6 +570,7 @@ function updateBirthdayOverlay(){
 }
 
 const dutyFaces={
+ 'เอื้ออังกูร':['RADIO','310c-0','310c-1','310c-2'],
  'ธารางกูร':[null,'tt14-0','tt14-0','tt14-0'],
  'กชนิภา':[null,'kn14-0','kn14-0','kn14-0'],
  'ณภัทร':[null,'kn14-1','kn14-1','kn14-1'],
@@ -643,7 +644,7 @@ function showFaces(date){
   const name=el.dataset.person, row=dutyFaces[name];
   if(!row||row[0]&&el.closest('[data-department]').dataset.department!==row[0])continue;
   el.classList.add('daily-face');
-  if(!row[0]||name==="ชนิกา"||name==="ยุพาพร"||["ชรินทร์","พีรวิชญ์","เล็ก"].includes(name)||name==="พฤตินาถ"||name==="ฐัชญา")el.classList.add('chibi-staff');
+  if(!row[0]||name==="เอื้ออังกูร"||name==="ชนิกา"||name==="ยุพาพร"||["ชรินทร์","พีรวิชญ์","เล็ก"].includes(name)||name==="พฤตินาถ"||name==="ฐัชญา")el.classList.add('chibi-staff');
   if(name==='ธญาณินท์'){animated.push(el);continue;}
   el.style.setProperty('--portrait','url("./assets/'+row[1+(row.length===5?Math.floor(Date.parse(date+"T00:00:00Z")/86400000)%4:row.length===3?Math.floor(Date.parse(date+'T00:00:00Z')/86400000)%2:dailyFace(name,date))]+'.webp")');
  }
