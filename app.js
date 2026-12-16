@@ -295,12 +295,36 @@ function renderDuty(){
    const am=morning(ins.date,d,true),pm=overnight(outs.date,d);
    return ins.date===outs.date&&am.length===1&&!!pm.name&&am[0].name===pm.name;
   };
+  const holiday=dutyHoliday(viewedDate,data);
+  const pairs=new Map();
+  function pairDepartments(left,right){
+   if(!visible.includes(left)||!visible.includes(right)||pairs.has(left)||pairs.has(right))return;
+   const pair=[left,right];
+   pairs.set(left,pair);
+   pairs.set(right,pair);
+  }
+  if(holiday){
+   pairDepartments('NEURO','MAXILO');
+   pairDepartments('ANES','RADIO');
+   pairDepartments('URO','FORENSIC');
+   pairDepartments('ENT','EYE');
+   pairDepartments('SURG','ORTHO');
+  }else{
+   if(sameStaff('SURG')&&sameStaff('ORTHO'))pairDepartments('SURG','ORTHO');
+   if(sameStaff('URO'))pairDepartments('ENT','URO');
+   const eligible=['NEURO','MAXILO','RADIO','EYE'].filter(d=>visible.includes(d)&&sameStaff(d));
+   for(const [a,b] of [['NEURO','MAXILO'],['RADIO','EYE']]){
+    if(eligible.includes(a)&&eligible.includes(b))pairDepartments(a,b);
+   }
+   const remaining=eligible.filter(d=>!pairs.has(d));
+   if(remaining.length===2)pairDepartments(...remaining);
+  }
   const consumed=new Set(),units=[];
   for(const d of visible){
    if(consumed.has(d))continue;
-   const pair=d==='SURG'?['SURG','ORTHO']:d==='ENT'&&sameStaff('URO')?['ENT','URO']:null;
-   if(pair&&pair.every(p=>visible.includes(p)&&!consumed.has(p))&&(d==='ENT'?sameStaff('URO'):pair.every(p=>sameStaff(p)))){units.push({depts:pair,small:true});pair.forEach(p=>consumed.add(p));}
-   else {units.push({depts:[d],small:d==='URO'&&sameStaff(d)});consumed.add(d);}
+   const depts=pairs.get(d)||[d];
+   units.push({depts,small:depts.length===2});
+   depts.forEach(p=>consumed.add(p));
   }
   // Keep the two duty cards on separate rows without changing any assignment.
 
