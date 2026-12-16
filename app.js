@@ -605,7 +605,7 @@ const dutyFaces={
  'ศุภฤกษ์':['SURG','sx0','1d50','1d51'], 'อภิชา':['ORTHO','62a0','62a1','62a2'], 'นาถชนก':['PED','ef60','ef61','ef62'],
  'กฤษฎา':['ER','avatar-18f-768','39c0','39c1'], 'ปรัชนันท์':['PSY','avatar-b59-768','39c2','39c3'],
  'กฤศญา':['ER','avatar-482-768','8a50','8a51'], 'โชษิตา':['ER','avatar-615-768','8a52','8a53'],
- 'เดชตระการ':['MED','avatar-895-768','1d52','1d53'], 'ธญาณินท์':['MED','avatar-3d9-768','1520','1521','tt14-1'], 'พัทธมน':['MED','avatar-ff1-768','1522','1523']
+ 'เดชตระการ':['MED','avatar-895-768','1d52','1d53'], 'ธญาณินท์':['MED','avatar-3d9-768','1520','1521' ], 'พัทธมน':['MED','avatar-ff1-768','1522','1523']
 };
 function dailyFace(name,date){
  const day=Date.parse(date+'T00:00:00Z')/86400000, block=Math.floor(day/3);
@@ -614,14 +614,40 @@ function dailyFace(name,date){
  const last=first===next?(first+1+(hash(~block)%2))%3:3-first-next;
  return [first,3-first-last,last][day%3];
 }
+let expressionTimer=null, expressionIndex=0;
+const expressionFrames=[];
+function startExpressions(cards,row){
+ if(!expressionFrames.length){
+  for(const asset of row.slice(1)){
+   const img=new Image();
+   img.src='./assets/'+asset+'.webp';
+   expressionFrames.push(img);
+  }
+ }
+ const paint=()=>{
+  const frame=expressionFrames[expressionIndex];
+  for(const card of cards)card.style.setProperty('--portrait','url("'+frame.src+'")');
+ };
+ paint();
+ expressionTimer=setInterval(()=>{
+  if(document.hidden)return;
+  const next=(expressionIndex+1)%expressionFrames.length;
+  if(!expressionFrames[next].naturalWidth)return;
+  expressionIndex=next;
+  paint();
+ },1000);
+}
 function showFaces(date){
+ const animated=[];
  for(const el of $('screen').querySelectorAll('[data-department] .staff-line>.doctor[data-person]')){
   const name=el.dataset.person, row=dutyFaces[name];
   if(!row||row[0]&&el.closest('[data-department]').dataset.department!==row[0])continue;
   el.classList.add('daily-face');
   if(!row[0]||name==="ชนิกา"||name==="ยุพาพร"||["ชรินทร์","พีรวิชญ์","เล็ก"].includes(name)||name==="พฤตินาถ"||name==="ฐัชญา")el.classList.add('chibi-staff');
+  if(name==='ธญาณินท์'){animated.push(el);continue;}
   el.style.setProperty('--portrait','url("./assets/'+row[1+(row.length===5?Math.floor(Date.parse(date+"T00:00:00Z")/86400000)%4:row.length===3?Math.floor(Date.parse(date+'T00:00:00Z')/86400000)%2:dailyFace(name,date))]+'.webp")');
  }
+ if(animated.length)startExpressions(animated,dutyFaces['ธญาณินท์']);
 }
 function render(){
  if(auto)viewedDate=bangkokParts().date;
@@ -638,6 +664,7 @@ function render(){
  $('screen').classList.toggle('monitor-layout',$('app').classList.contains('fullscreen-mode')&&tab==='duty');
  $('screen').classList.toggle('weekday-monitor-layout',$('app').classList.contains('fullscreen-mode')&&tab==='duty'&&!dutyHoliday(viewedDate,data));
  $('screen').innerHTML=erSyncStatus()+(monthly?renderMonth():tab==='opd'?renderOpd():renderDuty());
+ clearInterval(expressionTimer);
  if(tab==='duty'&&$('app').classList.contains('fullscreen-mode'))showFaces(viewedDate);
  for(const link of $('screen').querySelectorAll('.staff-line>.doctor,.clinic-doctor,.or-person')){
   if(accents.has(link.dataset.person))link.closest('.assignment:not(.intern),small,.or-owner')?.classList.add('accent-person');
